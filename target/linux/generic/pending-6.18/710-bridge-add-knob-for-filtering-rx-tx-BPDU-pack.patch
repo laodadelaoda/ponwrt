@@ -14,6 +14,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/linux/if_bridge.h
 +++ b/include/linux/if_bridge.h
+@@ -64,1 +64,2 @@ enum bridge_flags_bit {
+ 	BR_NEIGH_FORWARD_GRAT_BIT,
++	BR_BPDU_FILTER_BIT,
+ };
 @@ -63,3 +63,4 @@ enum bridge_flags_bit {
  	BR_NEIGH_VLAN_SUPPRESS_BIT,
  	BR_NEIGH_FORWARD_GRAT_BIT,

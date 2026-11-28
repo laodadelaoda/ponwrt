@@ -57,7 +57,7 @@ Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
  #include <linux/netfilter/nf_conntrack_common.h>
  #include <linux/netfilter/nf_tables.h>
  #include <net/ip.h>
-@@ -310,3 +313,129 @@ int nft_flow_route(const struct nft_pkti
+@@ -307,3 +310,129 @@ int nft_flow_route(const struct nft_pkti
  	return -ENOENT;
  }
  EXPORT_SYMBOL_GPL(nft_flow_route);
@@ -205,7 +205,7 @@ Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
  	struct tcphdr _tcph, *tcph = NULL;
  	struct nf_flow_route route = {};
  	enum ip_conntrack_info ctinfo;
-@@ -109,14 +110,20 @@ static void nft_flow_offload_eval(const
+@@ -108,14 +109,20 @@ static void nft_flow_offload_eval(const
  		goto out;
  
  	dir = CTINFO2DIR(ctinfo);
@@ -229,7 +229,7 @@ Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
  	if (tcph)
  		flow_offload_ct_tcp(ct);
  
-@@ -130,8 +137,10 @@ static void nft_flow_offload_eval(const
+@@ -129,8 +136,10 @@ static void nft_flow_offload_eval(const
  err_flow_add:
  	flow_offload_free(flow);
  err_flow_alloc:
