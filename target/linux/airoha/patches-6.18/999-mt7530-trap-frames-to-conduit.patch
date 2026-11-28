@@ -25,9 +25,8 @@ Signed-off-by: Tao Gong <gongtao0607@gmail.com>
 --- a/drivers/net/dsa/mt7530.c
 +++ b/drivers/net/dsa/mt7530.c
 @@ -3336,3 +3336,4 @@
-	if (priv->id != ID_MT7530 && priv->id != ID_MT7621 &&
+ 	if (priv->id != ID_MT7530 && priv->id != ID_MT7621 &&
 -	    priv->id != ID_EN7528)
-+	if (priv->id != ID_MT7530 && priv->id != ID_MT7621 &&
 +	    priv->id != ID_EN7528 && priv->id != ID_EN7581 &&
 +	    priv->id != ID_AN7583)
  		return;
