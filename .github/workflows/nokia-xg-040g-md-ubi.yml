@@ -144,6 +144,33 @@ jobs:
           set -euo pipefail
           make target/linux/prepare V=s 2>&1 | tee eip93-patch-replay.log
 
+          # Enforce exact replay for every Linux patch, not only Airoha/EIP93.
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          lines = Path("eip93-patch-replay.log").read_text(errors="replace").splitlines()
+          bad = re.compile(
+              r"(?:Hunk #\\d+ succeeded at .*?\\bwith fuzz\\b|"
+              r"Hunk #\\d+ succeeded at .*?\\boffset\\s+-?\\d+\\s+lines?\\b|"
+              r"misordered hunks|Hunk #\\d+ FAILED|"
+              r"\\d+ out of \\d+ hunks FAILED|saving rejects to file|"
+              r"Patch failed!|malformed patch|"
+              r"Reversed \\(or previously applied\\)|can't find file to patch|"
+              r"unexpected end of file)",
+              re.I,
+          )
+          errors = [line for line in lines if bad.search(line)]
+          rejects = list(Path("build_dir").glob("target-*/linux-*/linux-6.18.65/**/*.rej"))
+          if errors or rejects:
+              details = errors + [f"Unresolved reject file: {path}" for path in rejects]
+              raise SystemExit(
+                  "Linux patch replay failed global zero-fuzz/zero-offset/zero-reject gate:\\n"
+                  + "\\n".join(details)
+              )
+          print("PASS: all Linux 6.18.65 patches applied with zero fuzz, zero offset, and zero rejects.")
+          PY
+
           python3 - <<'PY'
           import re
           from pathlib import Path
