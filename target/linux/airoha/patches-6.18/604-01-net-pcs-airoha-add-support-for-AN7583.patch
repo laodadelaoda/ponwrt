@@ -987,26 +987,6 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +
  enum xfi_port_type {
  	AIROHA_PCS_ETH,
-@@ -1205,6 +1610,19 @@
- #define AIROHA_PCS_MAX_CALIBRATION_TRY		50
- #define AIROHA_PCS_MAX_NUM_RSTS			2
- 
-+enum pon_eo_buf_vals {
-+	EYE_EU,
-+	EYE_EB,
-+	DAC_D0,
-+	DAC_D1,
-+	DAC_E0,
-+	DAC_E1,
-+	DAC_EYE,
-+	FEOS,
-+
-+	EO_BUF_MAX,
-+};
-+
- enum xfi_port_type {
- 	AIROHA_PCS_ETH,
- 	AIROHA_PCS_PON,
 @@ -1258,6 +1676,11 @@ struct airoha_pcs_match_data {
  	int num_port;
  	enum xfi_port_type port_type;

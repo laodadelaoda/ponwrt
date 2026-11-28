@@ -16,7 +16,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 
 --- a/drivers/net/ethernet/airoha/airoha_npu.c
 +++ b/drivers/net/ethernet/airoha/airoha_npu.c
-@@ -28,6 +28,7 @@
+@@ -30,6 +30,7 @@
   * is 16 bytes (INODE_TXRX_REG_ADDR). Keep headroom for future commands.
   */
  #define AIROHA_NPU_MBOX_SIZE			256
@@ -24,7 +24,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
  
  #define REG_NPU_LOCAL_SRAM		0x0
  
-@@ -202,7 +203,7 @@ static int __airoha_npu_send_msg(struct
+@@ -204,7 +205,7 @@ static int __airoha_npu_send_msg(struct
  	ret = regmap_read_poll_timeout_atomic(npu->regmap,
  					      REG_CR_MBQ0_CTRL(3) + offset,
  					      val, (val & MBOX_MSG_DONE),

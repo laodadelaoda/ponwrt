@@ -11,29 +11,11 @@ out-of-range PCS indices defensively.
 
 Signed-off-by: Robert Marko <robert.marko@sartura.hr>
 ---
- drivers/net/pcs/airoha/pcs-airoha-common.c | 10 ++++++++++
+ drivers/net/pcs/airoha/pcs-airoha-common.c | 4 ++++
  1 file changed, 10 insertions(+)
 
 --- a/drivers/net/pcs/airoha/pcs-airoha-common.c
 +++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
-@@ -1183,2 +1183,6 @@ static struct phylink_pcs *airoha_pcs_ge
- 
-+	if (index >= priv->data->num_port)
-+		return dev_err_ptr_probe(dev, -EINVAL,
-+					 "invalid PCS index %llu\n", index);
-+
- 	return &priv->ports[index].pcs;
-@@ -1169,6 +1169,10 @@ static struct phylink_pcs *airoha_pcs_ge
- 	if (pcsspec->nargs)
- 		index = pcsspec->args[0];
- 
-+	if (index >= priv->data->num_port)
-+		return dev_err_ptr_probe(dev, -EINVAL,
-+					 "invalid PCS index %llu\n", index);
-+
- 	return &priv->ports[index].pcs;
- }
- 
 @@ -1415,6 +1419,7 @@ static const struct airoha_pcs_match_dat
  };
  

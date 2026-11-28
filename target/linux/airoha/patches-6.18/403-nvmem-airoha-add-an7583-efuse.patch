@@ -36,18 +36,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 +nvmem-airoha-efuse-y			:= airoha-efuse.o
  obj-$(CONFIG_NVMEM_APPLE_EFUSES)	+= nvmem-apple-efuses.o
  nvmem-apple-efuses-y 			:= apple-efuses.o
-@@ -12,6 +12,8 @@
- # Devices
- obj-$(CONFIG_NVMEM_AN8855_EFUSE)	+= nvmem-an8855-efuse.o
- nvmem-an8855-efuse-y 			:= an8855-efuse.o
-+obj-$(CONFIG_NVMEM_AIROHA_EFUSE)	+= nvmem-airoha-efuse.o
-+nvmem-airoha-efuse-y			:= airoha-efuse.o
- obj-$(CONFIG_NVMEM_APPLE_EFUSES)	+= nvmem-apple-efuses.o
- nvmem-apple-efuses-y 			:= apple-efuses.o
- obj-$(CONFIG_NVMEM_APPLE_SPMI)		+= apple_nvmem_spmi.o
---- /dev/null
-+++ b/drivers/nvmem/airoha-efuse.c
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,93 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Airoha AN7583 eFuse driver */
 +

@@ -41,7 +41,7 @@ diff --git a/drivers/net/pcs/Makefile b/drivers/net/pcs/Makefile
 index 3005cdd89ab7..91593aa8d926 100644
 --- a/drivers/net/pcs/Makefile
 +++ b/drivers/net/pcs/Makefile
-@@ -10,1 +10,3 @@ obj-$(CONFIG_PCS_XPCS)		+= pcs_xpcs.o
+@@ -12,1 +12,3 @@ obj-$(CONFIG_PCS_XPCS)		+= pcs_xpcs.o
  obj-$(CONFIG_PCS_RZN1_MIIC)	+= pcs-rzn1-miic.o
 +
 +obj-$(CONFIG_PCS_AIROHA)	+= airoha/
