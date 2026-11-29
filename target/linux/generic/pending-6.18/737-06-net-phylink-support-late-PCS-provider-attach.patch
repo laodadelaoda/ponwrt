@@ -31,20 +31,29 @@ that this patch extends for FWNODE_PCS_PROVIDER_ADD.
 
 Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 ---
- drivers/net/pcs/pcs.c     | 22 +++++++++++
+ drivers/net/pcs/pcs.c     | 26 ++++++++++++++
  drivers/net/phy/phylink.c | 82 +++++++++++++++++++++++++++++++--------
  include/linux/pcs/pcs.h   | 31 +++++++++++++++
- 3 files changed, 118 insertions(+), 17 deletions(-)
+ 3 files changed, 120 insertions(+), 17 deletions(-)
 
 --- a/drivers/net/pcs/pcs.c
 +++ b/drivers/net/pcs/pcs.c
-@@ -69,6 +69,10 @@ fwnode_pcs_add_provider(struct fwnode_ha
+@@ -61,5 +61,7 @@ fwnode_pcs_add_provider(struct fwnode_handle *fwnode,
+ 	pp->fwnode = fwnode_handle_get(fwnode);
+ 	pp->data = data;
+ 	pp->fwnode_xlate = fwnode_xlate;
+ 
++	mutex_lock(&fwnode_pcs_notify_mutex);
++
+ 	mutex_lock(&fwnode_pcs_mutex);
+@@ -69,6 +71,11 @@ fwnode_pcs_add_provider(struct fwnode_ha
  
  	mutex_unlock(&fwnode_pcs_mutex);
  
 +	blocking_notifier_call_chain(&fwnode_pcs_notify_list,
 +				     FWNODE_PCS_PROVIDER_ADD,
 +				     pp);
++	mutex_unlock(&fwnode_pcs_notify_mutex);
 +
  	pr_debug("Added pcs provider from %pfwf\n", fwnode);
  

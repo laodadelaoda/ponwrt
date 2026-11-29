@@ -10,9 +10,9 @@ reviewable.
 
 Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 ---
- drivers/net/phy/phylink.c | 111 +++++++++++++++++++++++++++++++++++++++++++---
+ drivers/net/phy/phylink.c | 115 ++++++++++++++++++++++++++++++++++++++++++++++---
  include/linux/pcs/pcs.h   |  69 ++++++++++++++++++++++++++++++++
- 2 files changed, 177 insertions(+), 3 deletions(-)
+ 2 files changed, 181 insertions(+), 3 deletions(-)
 --- a/drivers/net/phy/phylink.c
 +++ b/drivers/net/phy/phylink.c
 @@ -1935,6 +1935,9 @@ static int phylink_fill_available_pcs(st
@@ -115,14 +115,18 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  /**
   * phylink_create() - create a phylink instance
   * @config: a pointer to the target &struct phylink_config
-@@ -2042,10 +2123,18 @@ struct phylink *phylink_create(struct ph
+@@ -2042,10 +2123,22 @@ struct phylink *phylink_create(struct ph
  	__set_bit(PHYLINK_DISABLE_STOPPED, &pl->phylink_disable_state);
  	timer_setup(&pl->link_poll, phylink_fixed_poll, 0);
  
 +	/* First register notifier for hotplug PCS events */
 +	if (!phy_interface_empty(config->pcs_interfaces)) {
 +		pl->fwnode_pcs_nb.notifier_call = pcs_provider_notify;
-+		register_fwnode_pcs_notifier(&pl->fwnode_pcs_nb);
++		ret = register_fwnode_pcs_notifier(&pl->fwnode_pcs_nb);
++		if (ret) {
++			pl->fwnode_pcs_nb.notifier_call = NULL;
++			goto free_pl;
++		}
 +	}
 +
  	/* Fill the PCS list with available PCS from phylink config */
