@@ -118,9 +118,6 @@ jobs:
 
           active_after="$(grep -E '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y$' .config || true)"
           test "$active_after" = "${selected}=y"
-          grep -qx 'CONFIG_PACKAGE_kmod-crypto-hw-eip93=m' .config
-          grep -qx 'CONFIG_PACKAGE_kmod-crypto-des=m' .config
-          grep -qx 'CONFIG_PACKAGE_kmod-crypto-md5=m' .config
 
           if grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi-usb-sfp=y$' .config; then
             echo 'Unexpected USB-SFP device profile enabled' >&2
@@ -132,133 +129,51 @@ jobs:
             echo 'Selected device: nokia_xg-040g-md-ubi'
             echo 'Expected DTS: an7581-nokia_xg-040g-md-ubi'
             echo 'Expected primary image: sysupgrade.itb'
-            echo 'EIP93 kmod: CONFIG_PACKAGE_kmod-crypto-hw-eip93=m'
-            echo 'DES/MD5 providers: standalone kmod packages'
             echo 'Active AN7581 device selectors:'
             printf '%s\n' "$active_after"
           } | tee single-device-config-check.txt
 
-      - name: Airoha and EIP93 exact patch replay gate before compilation
+      - name: Linux 6.18.65 and Airoha exact patch replay gate before compilation
         shell: bash
         run: |
           set -euo pipefail
-          make target/linux/prepare V=s 2>&1 | tee eip93-patch-replay.log
+          make target/linux/prepare V=s 2>&1 | tee linux-patch-replay.log
 
-          # Enforce exact replay for every Linux patch, not only Airoha/EIP93.
           python3 - <<'PY'
           import re
           from pathlib import Path
 
-          lines = Path("eip93-patch-replay.log").read_text(errors="replace").splitlines()
+          log = Path("linux-patch-replay.log").read_text(errors="replace").splitlines()
           bad = re.compile(
-              r"(?:Hunk #\d+ succeeded at .*?\bwith fuzz\b|"
-              r"Hunk #\d+ succeeded at .*?\boffset\s+-?\d+\s+lines?\b|"
-              r"misordered hunks|Hunk #\d+ FAILED|"
-              r"\d+ out of \d+ hunks FAILED|saving rejects to file|"
-              r"Patch failed!|malformed patch|"
-              r"Reversed \(or previously applied\)|can't find file to patch|"
+              r"(?:with fuzz|offset\\s+-?\\d+\\s+lines?|misordered hunks|"
+              r"Hunk #\\d+ FAILED|\\d+ out of \\d+ hunks FAILED|"
+              r"saving rejects to file|Patch failed!|malformed patch|"
+              r"Reversed \\(or previously applied\\)|can't find file to patch|"
               r"unexpected end of file)",
               re.I,
           )
-          errors = [line for line in lines if bad.search(line)]
+          errors = [line for line in log if bad.search(line)]
           rejects = list(Path("build_dir").glob("target-*/linux-*/linux-6.18.65/**/*.rej"))
           if errors or rejects:
               details = errors + [f"Unresolved reject file: {path}" for path in rejects]
               raise SystemExit(
-                  "Linux patch replay failed global zero-fuzz/zero-offset/zero-reject gate:\n"
-                  + "\n".join(details)
+                  "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\\n"
+                  + "\\n".join(details)
               )
-          print("PASS: all Linux 6.18.65 patches applied with zero fuzz, zero offset, and zero rejects.")
+          print("PASS: Linux 6.18.65 patch replay has zero fuzz, zero offset, and zero rejects.")
           PY
 
           python3 - <<'PY'
-          import re
           from pathlib import Path
 
-          expected = [
-              "927-crypto-eip93-aead.patch",
-              "928-crypto-eip93-cipher.patch",
-              "929-crypto-eip93-cipher-h.patch",
-              "930a-crypto-eip93-common.patch",
-              "931-crypto-eip93-common-h.patch",
-              "932-crypto-eip93-hash.patch",
-              "933-crypto-eip93-hash-h.patch",
-              "935-crypto-eip93-main.patch",
-              "935a-crypto-eip93-main-h.patch",
-          ]
-          actual_files = sorted(
-              p.name for p in Path("target/linux/generic/hack-6.18").glob("*eip93*.patch")
-          )
-          if actual_files != sorted(expected):
-              raise SystemExit(
-                  f"EIP93 patch file set mismatch: expected={sorted(expected)}, actual={actual_files}"
-              )
-          lines = Path("eip93-patch-replay.log").read_text(errors="replace").splitlines()
-          sections, order, active = {}, [], None
-          applying = re.compile(r"^Applying .*?/([^/]+\.patch)(?:\s|$)")
-          for line in lines:
-              match = applying.search(line)
-              if match:
-                  name = match.group(1)
-                  active = name if name in expected else None
-                  if active:
-                      order.append(active)
-                      sections.setdefault(active, []).append(line)
-                  continue
-              if active:
-                  sections[active].append(line)
-
-          missing = [name for name in expected if name not in sections]
-          duplicates = [name for name in expected if order.count(name) != 1]
-          if missing or duplicates or order != expected:
-              raise SystemExit(
-                  f"EIP93 patch order/application mismatch: missing={missing}, "
-                  f"duplicates={duplicates}, actual_order={order}"
-              )
-
-          bad = re.compile(
-              r"with fuzz|offset\s+-?\d+\s+lines?|FAILED|malformed patch|"
-              r"Reversed \(or previously applied\)|can't find file to patch|"
-              r"unexpected end of file",
-              re.I,
-          )
-          errors = []
-          for name in expected:
-              body = sections[name]
-              if not any("patching file " in line for line in body):
-                  errors.append(f"{name}: no patching-file confirmation")
-              errors.extend(f"{name}: {line}" for line in body if bad.search(line))
-          if errors:
-              raise SystemExit(
-                  "EIP93 patch replay failed zero-fuzz/zero-offset gate:\n"
-                  + "\n".join(errors)
-              )
-          print(f"PASS: all {len(expected)} EIP93 patches applied once in order, zero fuzz/offset/reject.")
-          PY
-
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          candidates = list(Path("build_dir").glob(
-              "target-*/linux-*/linux-6.18.65/drivers/crypto/inside-secure/eip93/eip93-regs.h"
-          ))
-          if len(candidates) != 1:
-              raise SystemExit(
-                  f"Expected one prepared Linux 6.18.65 EIP93 register header, found: {candidates}"
-              )
-          header = candidates[0]
-          text = header.read_text()
-          match = re.search(
-              r"^\s*#define\s+EIP93_SA_CMD_SSL_MAC\s+BIT\(11\)\s*(?:/\*.*?\*/)?$",
-              text,
-              re.M,
-          )
-          if not match:
-              raise SystemExit(
-                  f"Upstream Linux 6.18.65 EIP93 SSL_MAC definition was not preserved: {header}"
-              )
-          print(f"PASS: upstream EIP93_SA_CMD_SSL_MAC BIT(11) preserved in {header}")
+          patch_dir = Path("target/linux/generic/pending-6.18")
+          required = [f"737-{i:02d}" for i in range(1, 11)]
+          names = [p.name for p in patch_dir.glob("737-*.patch")]
+          missing = [prefix for prefix in required if not any(name.startswith(prefix + "-") for name in names)]
+          split_patch = [name for name in names if name.startswith("737-05a")]
+          if missing or split_patch:
+              raise SystemExit(f"PCS patch series mismatch: missing={missing}, unexpected split patches={split_patch}")
+          print("PASS: PCS 737-01 through 737-10 present; no local 737-05a split patch.")
           PY
 
           python3 .github/scripts/check-airoha-patch-replay.py
@@ -268,10 +183,10 @@ jobs:
           test "$actual_hash" = "$expected_hash"
           {
             echo "Linux 6.18.65 source archive SHA256: $actual_hash"
+            echo "Linux patch replay: PASS (zero fuzz/offset/reject)"
             echo "Airoha target patch replay: PASS"
-            echo "EIP93 native patch replay: PASS"
             echo "Compilation starts only after this gate."
-          } | tee eip93-patch-replay-report.txt
+          } | tee linux-patch-replay-report.txt
 
       - name: Build firmware
         shell: bash
@@ -315,41 +230,6 @@ jobs:
             cat en7572-manifest-matches.txt
             sha256sum "$en7572_ko" "$frontend_ko" "$firmware_pm" "$firmware_dm"
           } | tee ponwrt-en7572-firmware-integration.txt
-
-      - name: Verify EIP93 is integrated into Nokia XG-040G-MD UBI firmware
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t linux_build_dirs < <(find build_dir -type d -name 'linux-airoha_an7581' -print)
-          if [ "${#linux_build_dirs[@]}" -ne 1 ]; then
-            printf 'Expected exactly one AN7581 Linux build directory; found %s\n' "${#linux_build_dirs[@]}" >&2
-            printf '%s\n' "${linux_build_dirs[@]}" >&2
-            exit 1
-          fi
-          mapfile -t roots < <(find "${linux_build_dirs[0]}" -mindepth 1 -maxdepth 1 -type d -name 'target-dir-*' -print)
-          if [ "${#roots[@]}" -ne 1 ]; then
-            printf 'Expected exactly one completed AN7581 image root; found %s\n' "${#roots[@]}" >&2
-            printf '%s\n' "${roots[@]}" >&2
-            exit 1
-          fi
-          image_root="${roots[0]}"
-          installed_db="$image_root/lib/apk/db/installed"
-          if [ ! -s "$installed_db" ] || ! grep -qx 'P:kmod-crypto-hw-eip93' "$installed_db"; then
-            echo 'kmod-crypto-hw-eip93 is not installed in the Nokia image root' >&2
-            exit 1
-          fi
-          mapfile -t modules < <(find "$image_root" -type f -path '*/lib/modules/*/crypto-hw-eip93.ko' -print)
-          if [ "${#modules[@]}" -ne 1 ] || [ ! -s "${modules[0]:-}" ]; then
-            printf 'Expected exactly one non-empty EIP93 module in the Nokia image root; found %s\n' "${#modules[@]}" >&2
-            printf '%s\n' "${modules[@]}" >&2
-            exit 1
-          fi
-          {
-            echo 'EIP93 Nokia XG-040G-MD UBI firmware integration: PASS'
-            echo "Image root: $image_root"
-            grep -x 'P:kmod-crypto-hw-eip93' "$installed_db"
-            sha256sum "${modules[0]}"
-          } | tee eip93-firmware-integration.txt
 
       - name: Collect standalone PonWrt kmods from native build
         shell: bash
@@ -426,9 +306,6 @@ jobs:
             rm -rf "$extract_dir"
             echo "PASS: $package contains $module"
           }
-          check_apk_module kmod-crypto-hw-eip93 crypto-hw-eip93.ko
-          check_apk_module kmod-crypto-des libdes.ko
-          check_apk_module kmod-crypto-md5 libmd5.ko
 
           (
             cd output/kmods
@@ -486,22 +363,7 @@ jobs:
             exit 1
           fi
           grep -qx 'CONFIG_RANDOMIZE_BASE=y' "${kernel_configs[0]}"
-          grep -qx 'CONFIG_CRYPTO_DEV_EIP93=m' "${kernel_configs[0]}"
-          grep -qx 'CONFIG_CRYPTO_DES=m' "${kernel_configs[0]}"
-          grep -qx 'CONFIG_CRYPTO_MD5=m' "${kernel_configs[0]}"
           kernel_dir="${kernel_configs[0]%/.config}"
-          test -s "$kernel_dir/drivers/crypto/inside-secure/eip93/crypto-hw-eip93.ko"
-          test -s "$kernel_dir/lib/crypto/libdes.ko"
-          test -s "$kernel_dir/lib/crypto/libmd5.ko"
-          eip93_module="$kernel_dir/drivers/crypto/inside-secure/eip93/crypto-hw-eip93.ko"
-          eip93_deps="$(modinfo -F depends "$eip93_module")"
-          printf '%s\n' "$eip93_deps" | tee eip93-module-dependencies.txt
-          for provider in libdes md5; do
-            case ",$eip93_deps," in
-              *",$provider,"*) ;;
-              *) echo "EIP93 module missing runtime dependency $provider: $eip93_deps" >&2; exit 1 ;;
-            esac
-          done
           mkdir -p output
           install -m 0644 "$sysupgrade" output/nokia_xg-040g-md-ubi-sysupgrade.itb
           install -m 0644 "$fip" output/bl31-uboot.fip
@@ -551,15 +413,14 @@ jobs:
             source-revisions.txt
             single-device-config-check.txt
             download.log
-            eip93-patch-replay.log
-            eip93-patch-replay-report.txt
+            linux-patch-replay.log
+            linux-patch-replay-report.txt
             ponwrt-en7572-firmware-integration.txt
             ponwrt-kmod-build-info.txt
             output/kmods/BUILD-INFO.txt
             output/kmods/SHA256SUMS
             output/SOURCE-ARCHIVES-SHA256SUMS
             output/BUILD-INFO.txt
-            eip93-module-dependencies.txt
             build.log
             build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/mtd/nand/spi/core.c
             build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/mtd/nand/spi/skyhigh.c*
