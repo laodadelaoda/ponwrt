@@ -24,6 +24,11 @@ In the example scenario where the link was previously torn down due to
 removal of PCS, the link will be established again as the PCS came back
 and is now available to phylink.
 
+This patch depends on 737-05-net-phylink-support-PCS-provider-release.patch
+and 737-05a-net-phylink-support-PCS-provider-release-lifecycle.patch.
+The latter provides phylink_del_pcs() and the provider notifier lifecycle
+that this patch extends for FWNODE_PCS_PROVIDER_ADD.
+
 Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 ---
  drivers/net/pcs/pcs.c     | 22 +++++++++++
