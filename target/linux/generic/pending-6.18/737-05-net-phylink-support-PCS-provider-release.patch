@@ -135,7 +135,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* What interface are supported by the current link.
  	 * Can change on removal or addition of new PCS.
-@@ -542,24 +544,30 @@ static int phylink_validate_mac_and_pcs(
+@@ -542,24 +544,28 @@ static int phylink_validate_mac_and_pcs(
  	unsigned long capabilities;
  	int ret;
  
@@ -147,8 +147,6 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  		pcs = pl->mac_ops->mac_select_pcs(pl->config, state->interface);
 -		if (IS_ERR(pcs))
 +		if (IS_ERR(pcs)) {
-+			if (!pl->mac_ops->mac_select_pcs)
-+				mutex_unlock(&pl->state_mutex);
  			return PTR_ERR(pcs);
 +		}
  	/*
@@ -167,7 +165,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			}
  		}
  	}
-@@ -570,6 +578,8 @@ static int phylink_validate_mac_and_pcs(
+@@ -570,6 +577,8 @@ static int phylink_validate_mac_and_pcs(
  		 * error and backtrace rather than oopsing the kernel.
  		 */
  		if (!pcs->ops) {
@@ -176,7 +174,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			phylink_err(pl, "interface %s: uninitialised PCS\n",
  				    phy_modes(state->interface));
  			dump_stack();
-@@ -579,6 +589,8 @@ static int phylink_validate_mac_and_pcs(
+@@ -579,6 +588,8 @@ static int phylink_validate_mac_and_pcs(
  		/* Recheck PCS to handle legacy way for .mac_select_pcs */
  		ret = phylink_validate_pcs_interface(pcs, state->interface);
  		if (ret) {
@@ -185,7 +183,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			phylink_err(pl, "selected PCS does not support %s\n",
  				    phy_modes(state->interface));
  			return -EINVAL;
-@@ -587,8 +599,11 @@ static int phylink_validate_mac_and_pcs(
+@@ -587,8 +598,11 @@ static int phylink_validate_mac_and_pcs(
  		/* Validate the link parameters with the PCS */
  		if (pcs->ops->pcs_validate) {
  			ret = pcs->ops->pcs_validate(pcs, supported, state);
@@ -198,7 +196,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  			/* Ensure the advertising mask is a subset of the
  			 * supported mask.
-@@ -598,6 +613,9 @@ static int phylink_validate_mac_and_pcs(
+@@ -598,6 +612,9 @@ static int phylink_validate_mac_and_pcs(
  		}
  	}
  
@@ -208,7 +206,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	/* Then validate the link parameters with the MAC */
  	if (pl->mac_ops->mac_get_caps)
  		capabilities = pl->mac_ops->mac_get_caps(pl->config,
-@@ -995,20 +1013,30 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
+@@ -995,20 +1012,30 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
 -	struct phylink_pcs *pcs = NULL;
 +	struct phylink_pcs *pcs = NULL;
 +	int ret = 0;
@@ -242,7 +240,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +		mutex_unlock(&pl->state_mutex);
 +
 +	return ret;
-@@ -1545,7 +1573,11 @@ static void phylink_mac_initial_config(s
+@@ -1545,7 +1572,11 @@ static void phylink_mac_initial_config(s
  	phylink_apply_manual_flow(pl, &link_state);
  	if (phy)
  		mutex_lock(&phy->lock);
