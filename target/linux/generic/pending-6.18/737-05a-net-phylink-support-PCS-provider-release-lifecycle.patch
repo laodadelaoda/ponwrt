@@ -5,7 +5,7 @@ Subject: [PATCH 05a/12] net: phylink: isolate PCS provider release lifecycle
 
 Move PCS-list synchronization, provider-removal notification and notifier
 lifecycle handling into a separate patch. This makes the dependency of the
-late PCS attach change explicit and keeps the release path independently
+provider-removal handling explicit and keeps the release path independently
 reviewable.
 
 Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
