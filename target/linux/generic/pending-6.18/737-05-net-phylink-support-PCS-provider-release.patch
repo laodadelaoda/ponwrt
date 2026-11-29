@@ -126,7 +126,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* What interface are supported by the current link.
  	 * Can change on removal or addition of new PCS.
-@@ -544,11 +544,15 @@
+@@ -542,11 +542,15 @@
  	unsigned long capabilities;
  	int ret;
  
@@ -143,7 +143,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	/*
  	 * Find a PCS in available PCS list for the requested interface.
  	 *
-@@ -572,6 +576,7 @@
+@@ -570,6 +574,7 @@
  		 * error and backtrace rather than oopsing the kernel.
  		 */
  		if (!pcs->ops) {
@@ -151,7 +151,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			phylink_err(pl, "interface %s: uninitialised PCS\n",
  				    phy_modes(state->interface));
  			dump_stack();
-@@ -581,6 +586,7 @@
+@@ -579,6 +584,7 @@
  		/* Recheck PCS to handle legacy way for .mac_select_pcs */
  		ret = phylink_validate_pcs_interface(pcs, state->interface);
  		if (ret) {
@@ -159,7 +159,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			phylink_err(pl, "selected PCS does not support %s\n",
  				    phy_modes(state->interface));
  			return -EINVAL;
-@@ -589,8 +595,10 @@
+@@ -587,8 +593,10 @@
  		/* Validate the link parameters with the PCS */
  		if (pcs->ops->pcs_validate) {
  			ret = pcs->ops->pcs_validate(pcs, supported, state);
@@ -171,11 +171,11 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  			/* Ensure the advertising mask is a subset of the
  			 * supported mask.
-@@ -607,1 +607,3 @@
+@@ -601,1 +601,3 @@
 +	mutex_unlock(&pl->state_mutex);
 +
  	/* Then validate the link parameters with the MAC */
-@@ -1005,3 +1005,7 @@
+@@ -994,3 +994,7 @@
  					 phy_interface_t interface)
  {
  	struct phylink_pcs *pcs = NULL;
@@ -186,7 +186,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	if (pl->mac_ops->mac_select_pcs) {
  		pcs = pl->mac_ops->mac_select_pcs(pl->config,
  						  interface);
-@@ -1020,9 +1024,14 @@
+@@ -1009,9 +1013,14 @@
  	}
  
  	if (IS_ERR_OR_NULL(pcs))
