@@ -175,10 +175,11 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	mutex_unlock(&pl->state_mutex);
 +
  	/* Then validate the link parameters with the MAC */
-@@ -994,6 +994,10 @@
+@@ -994,7 +994,11 @@
  					 phy_interface_t interface)
  {
  	struct phylink_pcs *pcs = NULL;
+ 
 +	int ret = 0;
 +
 +	mutex_lock(&pl->state_mutex);
