@@ -306,6 +306,7 @@ jobs:
             exit 1
           fi
 
+          (
             cd output/kmods
             find . -maxdepth 1 -type f -name '*.apk' -print0 | sort -z | xargs -0 -r sha256sum
           ) > output/kmods/SHA256SUMS
