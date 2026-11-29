@@ -38,7 +38,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 
 --- a/drivers/net/pcs/pcs.c
 +++ b/drivers/net/pcs/pcs.c
-@@ -61,5 +61,7 @@ fwnode_pcs_add_provider(struct fwnode_handle *fwnode,
+@@ -62,5 +62,7 @@ fwnode_pcs_add_provider(struct fwnode_handle *fwnode,
  	pp->fwnode = fwnode_handle_get(fwnode);
  	pp->data = data;
  	pp->fwnode_xlate = fwnode_xlate;
