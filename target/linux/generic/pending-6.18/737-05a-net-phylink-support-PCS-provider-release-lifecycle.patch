@@ -119,7 +119,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	__set_bit(PHYLINK_DISABLE_STOPPED, &pl->phylink_disable_state);
  	timer_setup(&pl->link_poll, phylink_fixed_poll, 0);
  
-+	/* First register notifier for hotplug PCS events */
++	/* Register for provider removal before enumerating available PCS */
 +	if (!phy_interface_empty(config->pcs_interfaces)) {
 +		pl->fwnode_pcs_nb.notifier_call = pcs_provider_notify;
 +		ret = register_fwnode_pcs_notifier(&pl->fwnode_pcs_nb);
@@ -179,7 +179,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	if (pl->link_gpio)
  		gpiod_put(pl->link_gpio);
  
-+	/* Unregister notifier for late PCS attach */
++	/* Unregister provider-removal notifications */
 +	if (pl->fwnode_pcs_nb.notifier_call)
 +		unregister_fwnode_pcs_notifier(&pl->fwnode_pcs_nb);
 +
