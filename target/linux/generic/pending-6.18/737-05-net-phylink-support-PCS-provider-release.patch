@@ -60,7 +60,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  struct phylink_pcs *fwnode_pcs_simple_xlate(struct fwnode_reference_args *pcsspec,
  					    void *data)
-@@ -65,5 +78,7 @@ void fwnode_pcs_del_provider(struct fwnode_pcs_provider *pp)
+@@ -65,5 +79,7 @@ void fwnode_pcs_del_provider(struct fwnode_pcs_provider *pp)
  {
  	if (IS_ERR_OR_NULL(pp))
  		return;
@@ -68,7 +68,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	mutex_lock(&fwnode_pcs_notify_mutex);
 +
  	mutex_lock(&fwnode_pcs_mutex);
-@@ -74,6 +89,12 @@ void fwnode_pcs_del_provider(struct fwno
+@@ -74,6 +90,12 @@ void fwnode_pcs_del_provider(struct fwno
  
  	mutex_unlock(&fwnode_pcs_mutex);
  
