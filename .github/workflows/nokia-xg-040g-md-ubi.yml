@@ -201,16 +201,16 @@ jobs:
           set -o pipefail
           make -j"$(nproc)" V=s 2>&1 | tee build.log
 
-      - name: Verify EN7572 is integrated into Nokia firmware
+      - name: Verify complete PON stack and EN7572 firmware in Nokia image
         shell: bash
         run: |
           set -euo pipefail
           grep -qx 'CONFIG_PACKAGE_kmod-airoha-en7572=y' .config
           grep -qx 'CONFIG_PACKAGE_kmod-airoha-pon-frontend=y' .config
           image_dir='bin/targets/airoha/an7581'
-          find "$image_dir" -maxdepth 1 -type f -name '*.manifest' -print > en7572-manifests.txt
-          test -s en7572-manifests.txt
-          : > en7572-manifest-matches.txt
+          find "$image_dir" -maxdepth 1 -type f -name '*.manifest' -print > pon-manifests.txt
+          test -s pon-manifests.txt
+          : > pon-manifest-matches.txt
           required_packages=(
             kmod-airoha-en7572
             kmod-airoha-pon-frontend
@@ -228,10 +228,10 @@ jobs:
               fi
             done
             if [ "$complete" -eq 1 ]; then
-              printf '%s\n' "$manifest" >> en7572-manifest-matches.txt
+              printf '%s\n' "$manifest" >> pon-manifest-matches.txt
             fi
-          done < en7572-manifests.txt
-          test -s en7572-manifest-matches.txt
+          done < pon-manifests.txt
+          test -s pon-manifest-matches.txt
           find_rootfs_file() {
             local relative_path="$1" description="$2"
             local -a matches=()
@@ -249,10 +249,10 @@ jobs:
           firmware_pm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.pm' 'EN7572 PM firmware')"
           firmware_dm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.dm' 'EN7572 DM firmware')"
           {
-            echo 'EN7572 firmware integration: PASS'
-            cat en7572-manifest-matches.txt
+            echo 'PON stack and PON stack integration: PASS'
+            cat pon-manifest-matches.txt
             sha256sum "$en7572_ko" "$frontend_ko" "$xpon_ko" "$firmware_pm" "$firmware_dm"
-          } | tee ponwrt-en7572-firmware-integration.txt
+          } | tee ponwrt-pon-stack-integration.txt
 
       - name: Collect standalone PonWrt kmods from native build
         shell: bash
@@ -381,7 +381,7 @@ jobs:
             echo "Downloaded source files SHA256 entries: $(wc -l < output/SOURCE-ARCHIVES-SHA256SUMS)"
             echo 'Downloaded source archive SHA256 manifest: output/SOURCE-ARCHIVES-SHA256SUMS'
             echo 'EN7572 firmware integration:'
-            cat ponwrt-en7572-firmware-integration.txt
+            cat ponwrt-pon-stack-integration.txt
             echo 'Airoha TRNG / KASLR seed build path: PASS'
             grep -E '^CONFIG_(DM_RNG|RNG_AIROHA)=y$' "${uboot_configs[0]}"
             echo "U-Boot build tree: ${uboot_dir}"
@@ -412,7 +412,7 @@ jobs:
             download.log
             linux-patch-replay.log
             linux-patch-replay-report.txt
-            ponwrt-en7572-firmware-integration.txt
+            ponwrt-pon-stack-integration.txt
             ponwrt-kmod-build-info.txt
             output/kmods/BUILD-INFO.txt
             output/kmods/SHA256SUMS
