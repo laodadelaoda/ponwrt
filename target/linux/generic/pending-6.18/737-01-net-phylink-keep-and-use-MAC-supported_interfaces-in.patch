@@ -8,7 +8,7 @@ Add in phylink struct a copy of supported_interfaces from phylink_config
 and make use of that instead of relying on phylink_config value.
 
 This in preparation for support of PCS handling internally to phylink
-where a PCS can be removed or added after the phylink is created and we
+where a PCS can be removed after the phylink is created and we
 need both a reference of the supported_interfaces value from
 phylink_config and an internal value that can be updated with the new
 PCS info.
@@ -27,7 +27,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	struct phylink_link_state link_config;
  
 +	/* What interface are supported by the current link.
-+	 * Can change on removal or addition of new PCS.
++	 * Can change on removal of a PCS.
 +	 */
 +	DECLARE_PHY_INTERFACE_MASK(supported_interfaces);
 +
