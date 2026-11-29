@@ -211,8 +211,23 @@ jobs:
           find "$image_dir" -maxdepth 1 -type f -name '*.manifest' -print > en7572-manifests.txt
           test -s en7572-manifests.txt
           : > en7572-manifest-matches.txt
+          required_packages=(
+            kmod-airoha-en7572
+            kmod-airoha-pon-frontend
+            kmod-airoha-xpon
+            airoha-ponctl
+            airoha-pond
+            luci-app-pon
+          )
           while IFS= read -r manifest; do
-            if grep -Eq '^kmod-airoha-en7572([[:space:]]|$)' "$manifest" && grep -Eq '^kmod-airoha-pon-frontend([[:space:]]|$)' "$manifest"; then
+            complete=1
+            for package in "${required_packages[@]}"; do
+              if ! grep -Eq "^${package}([[:space:]]|$)" "$manifest"; then
+                complete=0
+                break
+              fi
+            done
+            if [ "$complete" -eq 1 ]; then
               printf '%s\n' "$manifest" >> en7572-manifest-matches.txt
             fi
           done < en7572-manifests.txt
@@ -230,12 +245,13 @@ jobs:
           }
           en7572_ko="$(find_rootfs_file 'lib/modules/*/airoha-en7572.ko' 'EN7572 module')"
           frontend_ko="$(find_rootfs_file 'lib/modules/*/airoha-pon-frontend-core.ko' 'PON frontend core module')"
+          xpon_ko="$(find_rootfs_file 'lib/modules/*/airoha-xpon.ko' 'PON MAC controller module')"
           firmware_pm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.pm' 'EN7572 PM firmware')"
           firmware_dm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.dm' 'EN7572 DM firmware')"
           {
             echo 'EN7572 firmware integration: PASS'
             cat en7572-manifest-matches.txt
-            sha256sum "$en7572_ko" "$frontend_ko" "$firmware_pm" "$firmware_dm"
+            sha256sum "$en7572_ko" "$frontend_ko" "$xpon_ko" "$firmware_pm" "$firmware_dm"
           } | tee ponwrt-en7572-firmware-integration.txt
 
       - name: Collect standalone PonWrt kmods from native build
