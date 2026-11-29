@@ -39,7 +39,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  struct airoha_foe_ipv4_tuple {
  	u32 src_ip;
  	u32 dest_ip;
-@@ -486,6 +506,7 @@
+@@ -466,6 +506,7 @@
  			u32 ib1;
  			union {
  				struct airoha_foe_bridge bridge;
@@ -47,7 +47,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  				struct airoha_foe_ipv4 ipv4;
  				struct airoha_foe_ipv4_dslite dslite;
  				struct airoha_foe_ipv6 ipv6;
-@@ -496,6 +517,12 @@
+@@ -475,6 +517,12 @@
  		u8 data[PPE_ENTRY_SIZE];
  	};
  };
@@ -73,7 +73,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  	ppe_num_stats_entries = airoha_ppe_get_total_num_stats_entries(ppe);
  	if (ppe_num_stats_entries < 0)
  		return;
-@@ -1030,6 +1034,15 @@
+@@ -1026,6 +1034,15 @@
  	hwe.ib1 = (hwe.ib1 & mask) | (e->data.ib1 & ~mask);
  
  	type = FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe.ib1);
@@ -89,7 +89,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  	if (type >= PPE_PKT_TYPE_IPV6_ROUTE_3T) {
  		memcpy(&hwe.ipv6.l2, &e->data.bridge.l2, sizeof(hwe.ipv6.l2));
  		hwe.ipv6.ib2 = e->data.bridge.ib2;
-@@ -1057,6 +1070,7 @@
+@@ -1044,6 +1070,7 @@
  	}
  
  	hwe.bridge.data = e->data.bridge.data;
@@ -97,7 +97,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  	airoha_ppe_foe_commit_entry(ppe, &hwe, hash, rx_wlan);
  
  	return 0;
-@@ -1083,6 +1097,12 @@
+@@ -1069,6 +1097,12 @@
  	state = FIELD_GET(AIROHA_FOE_IB1_BIND_STATE, hwe->ib1);
  	if (state == AIROHA_FOE_STATE_BIND)
  		goto unlock;
@@ -110,7 +110,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  
  	index = airoha_ppe_foe_get_entry_hash(ppe, hwe);
  	hlist_for_each_entry_safe(e, n, &ppe->foe_flow[index], list) {
-@@ -1112,6 +1132,7 @@
+@@ -1092,6 +1132,7 @@
  	if (commit_done)
  		goto unlock;
  
@@ -118,7 +118,7 @@ Signed-off-by: liujixings <liujixings@outlook.com>
  	airoha_ppe_foe_set_bridge_addrs(&br, eth_hdr(skb));
  	e = rhashtable_lookup_fast(&ppe->l2_flows, &br,
  				   airoha_l2_flow_table_params);
-@@ -1497,7 +1518,14 @@
+@@ -1476,7 +1518,14 @@
  	struct airoha_eth *eth = ppe->eth;
  	int ppe_num_stats_entries;
  	struct airoha_npu *npu;
