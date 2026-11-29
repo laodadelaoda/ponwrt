@@ -134,7 +134,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	struct notifier_block fwnode_pcs_nb;
  
  	/* What interface are supported by the current link.
- 	 * Can change on removal or addition of new PCS.
+ 	 * Can change on removal of a PCS.
 @@ -542,24 +544,28 @@ static int phylink_validate_mac_and_pcs(
  	unsigned long capabilities;
  	int ret;
