@@ -158,7 +158,7 @@ jobs:
               details = errors + [f"Unresolved reject file: {path}" for path in rejects]
               raise SystemExit(
               "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\n"
-                  + "\\n".join(details)
+                  + "\n".join(details)
               )
           print("PASS: Linux 6.18.65 patch replay has zero fuzz, zero offset, and zero rejects.")
           PY
