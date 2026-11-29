@@ -192,7 +192,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	/* Then validate the link parameters with the MAC */
  	if (pl->mac_ops->mac_get_caps)
  		capabilities = pl->mac_ops->mac_get_caps(pl->config,
-@@ -999,22 +1010,30 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
+@@ -994,22 +1005,30 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
  {
  	struct phylink_pcs *pcs = NULL;
 +	int ret = 0;
