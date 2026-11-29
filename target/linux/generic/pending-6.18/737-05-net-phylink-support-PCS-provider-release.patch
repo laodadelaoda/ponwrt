@@ -135,7 +135,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* What interface are supported by the current link.
  	 * Can change on removal or addition of new PCS.
-@@ -542,24 +544,31 @@ static int phylink_validate_mac_and_pcs(
+@@ -542,24 +544,30 @@ static int phylink_validate_mac_and_pcs(
  	unsigned long capabilities;
  	int ret;
  
@@ -148,7 +148,6 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 -		if (IS_ERR(pcs))
 +		if (IS_ERR(pcs)) {
 +			if (!pl->mac_ops->mac_select_pcs)
-+				if (!pl->mac_ops->mac_select_pcs)
 +				mutex_unlock(&pl->state_mutex);
  			return PTR_ERR(pcs);
 +		}
@@ -168,22 +167,20 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  			}
  		}
  	}
-@@ -570,6 +578,9 @@ static int phylink_validate_mac_and_pcs(
+@@ -570,6 +578,8 @@ static int phylink_validate_mac_and_pcs(
  		 * error and backtrace rather than oopsing the kernel.
  		 */
  		if (!pcs->ops) {
 +			if (!pl->mac_ops->mac_select_pcs)
-+				if (!pl->mac_ops->mac_select_pcs)
 +				mutex_unlock(&pl->state_mutex);
  			phylink_err(pl, "interface %s: uninitialised PCS\n",
  				    phy_modes(state->interface));
  			dump_stack();
-@@ -579,6 +589,9 @@ static int phylink_validate_mac_and_pcs(
+@@ -579,6 +589,8 @@ static int phylink_validate_mac_and_pcs(
  		/* Recheck PCS to handle legacy way for .mac_select_pcs */
  		ret = phylink_validate_pcs_interface(pcs, state->interface);
  		if (ret) {
 +			if (!pl->mac_ops->mac_select_pcs)
-+				if (!pl->mac_ops->mac_select_pcs)
 +				mutex_unlock(&pl->state_mutex);
  			phylink_err(pl, "selected PCS does not support %s\n",
  				    phy_modes(state->interface));
@@ -195,7 +192,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 -			if (ret < 0 || phylink_is_empty_linkmode(supported))
 +			if (ret < 0 || phylink_is_empty_linkmode(supported)) {
 +				if (!pl->mac_ops->mac_select_pcs)
-+				mutex_unlock(&pl->state_mutex);
++					mutex_unlock(&pl->state_mutex);
  				return -EINVAL;
 +			}
  
