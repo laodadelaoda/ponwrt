@@ -15,7 +15,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  2 files changed, 177 insertions(+), 3 deletions(-)
 --- a/drivers/net/phy/phylink.c
 +++ b/drivers/net/phy/phylink.c
-@@ -1913,6 +1935,9 @@ static int phylink_fill_available_pcs(st
+@@ -1935,6 +1935,9 @@ static int phylink_fill_available_pcs(st
  	if (!pcss)
  		return -ENOMEM;
  
@@ -25,7 +25,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	ret = config->fill_available_pcs(config, pcss, config->num_possible_pcs);
  	if (ret < 0)
  		goto out;
-@@ -1927,11 +1952,89 @@ static int phylink_fill_available_pcs(st
+@@ -1949,11 +1952,89 @@ static int phylink_fill_available_pcs(st
  	}
  
  out:
@@ -115,7 +115,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  /**
   * phylink_create() - create a phylink instance
   * @config: a pointer to the target &struct phylink_config
-@@ -2020,10 +2123,18 @@ struct phylink *phylink_create(struct ph
+@@ -2042,10 +2123,18 @@ struct phylink *phylink_create(struct ph
  	__set_bit(PHYLINK_DISABLE_STOPPED, &pl->phylink_disable_state);
  	timer_setup(&pl->link_poll, phylink_fixed_poll, 0);
  
@@ -135,7 +135,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* Link available PCS to phylink */
  	list_for_each_entry(pcs, &pl->pcs_list, list)
-@@ -2038,13 +2149,15 @@ struct phylink *phylink_create(struct ph
+@@ -2060,13 +2149,15 @@ struct phylink *phylink_create(struct ph
  				 pl->supported_interfaces,
  				 pcs->supported_interfaces);
  
@@ -152,7 +152,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	if (pl->cfg_link_an_mode == MLO_AN_FIXED) {
  		ret = phylink_parse_fixedlink(pl, fwnode);
-@@ -2063,11 +2176,17 @@ struct phylink *phylink_create(struct ph
+@@ -2085,11 +2176,17 @@ struct phylink *phylink_create(struct ph
  release_link_gpio:
  	if (pl->link_gpio)
  		gpiod_put(pl->link_gpio);
@@ -171,7 +171,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  free_pl:
  	fwnode_handle_put(pl->fwnode);
  	kfree(pl);
-@@ -2092,14 +2211,22 @@ void phylink_destroy(struct phylink *pl)
+@@ -2114,14 +2211,22 @@ void phylink_destroy(struct phylink *pl)
  	if (pl->link_gpio)
  		gpiod_put(pl->link_gpio);
  
