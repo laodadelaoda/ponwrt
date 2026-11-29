@@ -7,6 +7,11 @@ copies the image to a non-secure DMA buffer through its eFuse SMC service.
 Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 
 ---
+ drivers/nvmem/Kconfig         | 11 +++++++++++
+ drivers/nvmem/Makefile        |  2 ++
+ drivers/nvmem/airoha-efuse.c  | 93 ++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 106 insertions(+)
+
 --- a/drivers/nvmem/Kconfig
 +++ b/drivers/nvmem/Kconfig
 @@ -53,6 +53,17 @@
@@ -36,6 +41,8 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 +nvmem-airoha-efuse-y			:= airoha-efuse.o
  obj-$(CONFIG_NVMEM_APPLE_EFUSES)	+= nvmem-apple-efuses.o
  nvmem-apple-efuses-y 			:= apple-efuses.o
+--- /dev/null
++++ b/drivers/nvmem/airoha-efuse.c
 @@ -0,0 +1,93 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Airoha AN7583 eFuse driver */
