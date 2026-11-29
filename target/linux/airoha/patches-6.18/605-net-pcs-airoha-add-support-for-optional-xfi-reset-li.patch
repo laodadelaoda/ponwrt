@@ -18,7 +18,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 
 --- a/drivers/net/pcs/airoha/pcs-airoha-common.c
 +++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
-@@ -150,6 +150,10 @@ static int airoha_pcs_setup_scu(struct a
+@@ -137,6 +150,10 @@ static int airoha_pcs_setup_scu(struct a
  	const struct airoha_pcs_match_data *data = priv->data;
  	int ret;
  
