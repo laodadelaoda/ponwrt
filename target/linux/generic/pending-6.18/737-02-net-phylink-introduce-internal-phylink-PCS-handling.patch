@@ -82,7 +82,7 @@ index 7f7a7328124f..d7391a60f01f 100644
 +	struct list_head pcs_list;
 +
  	/* What interface are supported by the current link.
- 	 * Can change on removal or addition of new PCS.
+ 	 * Can change on removal of a PCS.
  	 */
 @@ -514,6 +517,22 @@ static void phylink_validate_mask_caps(unsigned long *supported,
  	linkmode_and(state->advertising, state->advertising, mask);
