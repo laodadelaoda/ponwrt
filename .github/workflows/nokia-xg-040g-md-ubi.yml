@@ -616,6 +616,10 @@ jobs:
             build.log
             build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/mtd/nand/spi/core.c
             build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/mtd/nand/spi/skyhigh.c*
+            build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/net/phy/phylink.c
+            build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/net/phy/phylink.c.rej
+            build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/net/pcs/pcs.c
+            build_dir/target-*/linux-airoha_an7581/linux-6.18.65/drivers/net/pcs/pcs.c.rej
             build_dir/target-*/linux-airoha_an7581/linux-6.18.65/include/linux/mtd/spinand.h*
           if-no-files-found: ignore
           retention-days: 14
