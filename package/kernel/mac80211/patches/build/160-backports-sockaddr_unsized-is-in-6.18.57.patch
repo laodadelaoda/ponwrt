@@ -1,5 +1,6 @@
 Linux 6.18.57 backported struct sockaddr_unsized to include/linux/socket.h,
-so only define it for older kernels.
+but Linux 6.18.62 reverted that API conversion, so keep the backport
+definition only for kernels older than 6.18.57.
 
 --- a/backport-include/linux/socket.h
 +++ b/backport-include/linux/socket.h
