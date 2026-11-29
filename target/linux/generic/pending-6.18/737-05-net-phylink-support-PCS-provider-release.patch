@@ -192,8 +192,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	/* Then validate the link parameters with the MAC */
  	if (pl->mac_ops->mac_get_caps)
  		capabilities = pl->mac_ops->mac_get_caps(pl->config,
-@@ -994,22 +1005,30 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
- {
+@@ -995,20 +1006,28 @@ static unsigned int phylink_inband_caps(struct phylink *pl,
  	struct phylink_pcs *pcs = NULL;
 +	int ret = 0;
 +
@@ -224,7 +223,6 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	mutex_unlock(&pl->state_mutex);
 +
 +	return ret;
- }
 @@ -1545,7 +1565,9 @@ static void phylink_mac_initial_config(s
  	phylink_apply_manual_flow(pl, &link_state);
  	if (phy)
