@@ -249,7 +249,7 @@ jobs:
           firmware_pm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.pm' 'EN7572 PM firmware')"
           firmware_dm="$(find_rootfs_file 'lib/firmware/airoha/en7572/A60993.elf.dm' 'EN7572 DM firmware')"
           {
-            echo 'PON stack and PON stack integration: PASS'
+            echo 'PON stack and EN7572 firmware integration: PASS'
             cat pon-manifest-matches.txt
             sha256sum "$en7572_ko" "$frontend_ko" "$xpon_ko" "$firmware_pm" "$firmware_dm"
           } | tee ponwrt-pon-stack-integration.txt
