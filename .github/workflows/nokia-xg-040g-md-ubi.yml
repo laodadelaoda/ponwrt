@@ -118,6 +118,13 @@ jobs:
 
           active_after="$(grep -E '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y$' .config || true)"
           test "$active_after" = "${selected}=y"
+          grep -qx 'CONFIG_PACKAGE_kmod-airoha-en7572=y' .config
+          grep -qx 'CONFIG_PACKAGE_kmod-airoha-pon-frontend=y' .config
+          grep -qx 'CONFIG_PACKAGE_kmod-airoha-xpon=y' .config
+          grep -qx 'CONFIG_PACKAGE_kmod-airoha-paged-bosa=m' .config
+          grep -qx 'CONFIG_PACKAGE_airoha-ponctl=y' .config
+          grep -qx 'CONFIG_PACKAGE_airoha-pond=y' .config
+          grep -qx 'CONFIG_PACKAGE_luci-app-pon=y' .config
 
           if grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi-usb-sfp=y$' .config; then
             echo 'Unexpected USB-SFP device profile enabled' >&2
@@ -157,7 +164,7 @@ jobs:
           if errors or rejects:
               details = errors + [f"Unresolved reject file: {path}" for path in rejects]
               raise SystemExit(
-              "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\n"
+                  "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\n"
                   + "\n".join(details)
               )
           print("PASS: Linux 6.18.65 patch replay has zero fuzz, zero offset, and zero rejects.")
@@ -338,7 +345,6 @@ jobs:
             exit 1
           fi
           grep -qx 'CONFIG_RANDOMIZE_BASE=y' "${kernel_configs[0]}"
-          kernel_dir="${kernel_configs[0]%/.config}"
           mkdir -p output
           install -m 0644 "$sysupgrade" output/nokia_xg-040g-md-ubi-sysupgrade.itb
           install -m 0644 "$fip" output/bl31-uboot.fip
