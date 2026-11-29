@@ -27,7 +27,7 @@ Signed-off-by: Lorenzo Bianconi <lorenzo@kernel.org>
  	struct flow_dissector_key_keyid			enc_key_id;
  	union {
  		struct flow_dissector_key_ipv4_addrs	enc_ipv4;
-@@ -144,6 +145,7 @@ struct flow_offload_tuple {
+@@ -143,6 +145,7 @@ struct flow_offload_tuple {
  					port_vlans:2,
  					in_vlan_ingress:2;
  	u16				mtu;
@@ -111,7 +111,7 @@ Signed-off-by: Lorenzo Bianconi <lorenzo@kernel.org>
  #include <net/ip.h>
  #include <net/flow.h>
  #include <net/netfilter/nf_tables.h>
-@@ -22,6 +23,27 @@ struct nft_flow_offload {
+@@ -21,6 +23,27 @@ struct nft_flow_offload {
  	struct nft_flowtable	*flowtable;
  };
  
@@ -139,7 +139,7 @@ Signed-off-by: Lorenzo Bianconi <lorenzo@kernel.org>
  static bool nft_flow_offload_skip(struct sk_buff *skb, int family)
  {
  	if (skb_sec_path(skb))
-@@ -158,6 +180,9 @@ static void nft_flow_offload_eval(const
+@@ -136,6 +180,9 @@ static void nft_flow_offload_eval(const
  	if (!flow)
  		goto err_flow_alloc;
  
