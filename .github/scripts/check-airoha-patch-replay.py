@@ -6,7 +6,7 @@ expected = sorted(p.name for p in patch_dir.glob("*.patch"))
 if not expected:
     raise SystemExit("No Airoha 6.18 target patches found")
 
-lines = Path("eip93-patch-replay.log").read_text(errors="replace").splitlines()
+lines = Path("linux-patch-replay.log").read_text(errors="replace").splitlines()
 sections, order, active = {}, [], None
 applying = re.compile(r"^Applying .*?/target/linux/airoha/patches-6\.18/([^/\s]+\.patch)(?:\s|$)")
 for line in lines:
