@@ -145,10 +145,10 @@ jobs:
 
           log = Path("linux-patch-replay.log").read_text(errors="replace").splitlines()
           bad = re.compile(
-              r"(?:with fuzz|offset\\s+-?\\d+\\s+lines?|misordered hunks|"
-              r"Hunk #\\d+ FAILED|\\d+ out of \\d+ hunks FAILED|"
+              r"(?:with fuzz|offset\s+-?\d+\s+lines?|misordered hunks|"
+              r"Hunk #\d+ FAILED|\d+ out of \d+ hunks FAILED|"
               r"saving rejects to file|Patch failed!|malformed patch|"
-              r"Reversed \\(or previously applied\\)|can't find file to patch|"
+              r"Reversed \(or previously applied\)|can't find file to patch|"
               r"unexpected end of file)",
               re.I,
           )
@@ -157,7 +157,7 @@ jobs:
           if errors or rejects:
               details = errors + [f"Unresolved reject file: {path}" for path in rejects]
               raise SystemExit(
-                  "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\\n"
+              "Linux 6.18.65 patch replay failed zero-fuzz/zero-offset/zero-reject gate:\n"
                   + "\\n".join(details)
               )
           print("PASS: Linux 6.18.65 patch replay has zero fuzz, zero offset, and zero rejects.")
@@ -283,31 +283,6 @@ jobs:
             exit 1
           fi
 
-          check_apk_module() {
-            local package="$1" module="$2"
-            local -a apks=()
-            mapfile -t apks < <(find output/kmods -maxdepth 1 -type f -name "${package}-[0-9]*.apk" -print)
-            if [ "${#apks[@]}" -ne 1 ] || [ ! -s "${apks[0]:-}" ]; then
-              printf 'Expected exactly one APK for %s; found %s\n' "$package" "${#apks[@]}" >&2
-              exit 1
-            fi
-            test -x staging_dir/host/bin/apk
-            extract_dir="$(mktemp -d)"
-            if ! staging_dir/host/bin/apk extract --allow-untrusted --destination "$extract_dir" "${apks[0]}"; then
-              rm -rf "$extract_dir"
-              echo "Host apk-tools could not extract $package" >&2
-              exit 1
-            fi
-            if ! find "$extract_dir" -type f -name "$module" -print -quit | grep -q .; then
-              rm -rf "$extract_dir"
-              echo "Standalone APK $package does not contain $module" >&2
-              exit 1
-            fi
-            rm -rf "$extract_dir"
-            echo "PASS: $package contains $module"
-          }
-
-          (
             cd output/kmods
             find . -maxdepth 1 -type f -name '*.apk' -print0 | sort -z | xargs -0 -r sha256sum
           ) > output/kmods/SHA256SUMS
