@@ -227,7 +227,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	return ret;
  }
  
- @@ -1545,7 +1565,9 @@ static void phylink_mac_initial_config(s
+@@ -1545,7 +1565,9 @@ static void phylink_mac_initial_config(s
  	phylink_apply_manual_flow(pl, &link_state);
  	if (phy)
  		mutex_lock(&phy->lock);
