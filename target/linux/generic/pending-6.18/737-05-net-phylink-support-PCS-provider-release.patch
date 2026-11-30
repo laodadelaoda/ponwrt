@@ -126,7 +126,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* What interface are supported by the current link.
  	 * Can change on removal or addition of new PCS.
-@@ -544,8 +546,12 @@ static int phylink_validate_mac_and_pcs(
+@@ -544,8 +546,11 @@ static int phylink_validate_mac_and_pcs(
  	unsigned long capabilities;
  	int ret;
  
