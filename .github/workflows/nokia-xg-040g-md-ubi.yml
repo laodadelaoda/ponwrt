@@ -144,11 +144,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          patch_dir='target/linux/generic/pending-6.18'
+          deferred_dir="$(mktemp -d)"
+          restore_pcs_patches() {
+            shopt -s nullglob
+            for saved in "$deferred_dir"/*.patch; do
+              mv "$saved" "$patch_dir/"
+            done
+          }
+          shopt -s nullglob
+          pcs_patches=("$patch_dir"/737-0[5-9]-*.patch "$patch_dir"/737-10-*.patch)
+          if [ "${#pcs_patches[@]}" -ne 6 ]; then
+            printf 'Expected PCS patches 737-05..737-10; found %s\n' "${#pcs_patches[@]}" >&2
+            exit 1
+          fi
+          for patch in "${pcs_patches[@]}"; do
+            mv "$patch" "$deferred_dir/"
+          done
+          trap restore_pcs_patches EXIT
+
+          # Prepare the real Linux source through 737-04 only. This avoids
+          # trying to reconstruct a baseline from a failed, partially patched tree.
           make target/linux/prepare V=s 2>&1 | tee linux-patch-replay.log
 
-          # Reconstruct the exact source state immediately before PCS 737-05.
-          # This runs in an isolated temporary tree and does not modify build_dir.
-          python3 .github/scripts/reconstruct-pcs-737-pre05.py
+          restore_pcs_patches
+          trap - EXIT
+
+          # Snapshot the true post-737-04 source, then replay 737-05..10 strictly.
+          python3 .github/scripts/reconstruct-pcs-737-pre05.py 2>&1 | tee -a linux-patch-replay.log
 
           python3 - <<'PY'
           import re
