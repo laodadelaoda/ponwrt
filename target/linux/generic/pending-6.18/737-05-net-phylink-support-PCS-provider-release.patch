@@ -126,7 +126,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	/* What interface are supported by the current link.
  	 * Can change on removal or addition of new PCS.
-@@ -542,9 +544,13 @@ static int phylink_validate_mac_and_pcs(
+@@ -544,9 +546,13 @@ static int phylink_validate_mac_and_pcs(
  	unsigned long capabilities;
  	int ret;
  
@@ -187,7 +187,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
  	if (pl->mac_ops->mac_select_pcs) {
  		pcs = pl->mac_ops->mac_select_pcs(pl->config,
-@@ -1009,10 +1024,15 @@ static unsigned int phylink_inband_caps(
+@@ -1008,10 +1023,15 @@ static unsigned int phylink_inband_caps(
  		}
  	}
  
