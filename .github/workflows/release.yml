@@ -135,13 +135,27 @@ jobs:
         run: make -j"$(nproc)"
 
       - name: Verify firmware and boot artifacts
+        shell: bash
         run: |
           set -euo pipefail
           target_dir=bin/targets/airoha/an7581
           test -d "$target_dir"
-          test -n "$(find "$target_dir" -maxdepth 1 -type f -name '*sysupgrade.itb' -print -quit)"
-          test -s "$target_dir/preloader.bin"
-          test -s "$target_dir/bl31-uboot.fip"
+          echo "Generated target files:"
+          find "$target_dir" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+
+          sysupgrade="$(find "$target_dir" -maxdepth 1 -type f -name '*sysupgrade.itb' -size +0c -print -quit)"
+          test -n "$sysupgrade"
+
+          preloader="$(find "$target_dir" -maxdepth 1 -type f -name '*preloader.bin' -size +0c -print -quit)"
+          bl31_uboot="$(find "$target_dir" -maxdepth 1 -type f -name '*bl31-uboot.fip' -size +0c -print -quit)"
+          if [ -z "$preloader" ] || [ -z "$bl31_uboot" ]; then
+            echo "Boot artifact lookup failed; listing all target outputs:"
+            find "$target_dir" -maxdepth 1 -type f -printf '%p %s bytes\\n' | sort
+            exit 1
+          fi
+
+          [ "$preloader" = "$target_dir/preloader.bin" ] || cp "$preloader" "$target_dir/preloader.bin"
+          [ "$bl31_uboot" = "$target_dir/bl31-uboot.fip" ] || cp "$bl31_uboot" "$target_dir/bl31-uboot.fip"
           sha256sum "$target_dir"/* > "$target_dir/SHA256SUMS"
 
       - name: Upload Nokia XG-040G-MD UBI firmware
