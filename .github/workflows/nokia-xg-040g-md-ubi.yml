@@ -159,6 +159,9 @@ jobs:
           make target/linux/prepare V=s 2>&1 | tee linux-patch-replay.log
 
           make package/boot/uboot-airoha/prepare V=s 2>&1 | tee uboot-patch-replay.log
+          # ATF's default source extraction uses the OpenWrt libdeflate-gzip host tool.
+          make tools/libdeflate/compile V=s 2>&1 | tee libdeflate-host-compile.log
+          test -x staging_dir/host/bin/libdeflate-gzip
           make package/boot/arm-trusted-firmware-airoha/prepare V=s 2>&1 | tee atf-source-prepare.log
 
           python3 - <<'PY'
@@ -530,6 +533,7 @@ jobs:
             download.log
             linux-patch-replay.log
             uboot-patch-replay.log
+            libdeflate-host-compile.log
             atf-source-prepare.log
             linux-patch-replay-report.txt
             ponwrt-pon-stack-integration.txt
