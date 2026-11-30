@@ -117,9 +117,9 @@ define Host/Install
 endef
 
 define Build/Prepare
-	$(if $(filter bl2,$(ATF_STAGE)),
-		$(eval $(call Download,bl2-toolchain))
-		$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE)
+	$(if $(filter bl2,$(ATF_STAGE)), \
+		$(eval $(call Download,bl2-toolchain)) \
+		$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE) \
 	)
 
 	$(call Build/Prepare/Default,)
@@ -129,6 +129,11 @@ define Build/Prepare
 
 	$(eval $(call Download,atf-airoha))
 	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=2 -xf $(DL_DIR)/$(FILE)
+	# The TF-A Makefile includes tools/fwumdata_src/fwumdata.mk. In pbs05's
+	# shared U-Boot repository this directory is a sibling of tf-a/, not inside
+	# it, so the TF-A-only extraction above intentionally cannot provide it.
+	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=1 -xf $(DL_DIR)/$(FILE) u-boot-2026.07/tools/fwumdata_src
+	@test -f $(PKG_BUILD_DIR)/tools/fwumdata_src/fwumdata.mk
 endef
 
 define Build/Compile/bl2
