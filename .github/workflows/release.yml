@@ -141,7 +141,7 @@ jobs:
           target_dir=bin/targets/airoha/an7581
           test -d "$target_dir"
           echo "Generated target files:"
-          find "$target_dir" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+          find "$target_dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
 
           sysupgrade="$(find "$target_dir" -maxdepth 1 -type f -name '*sysupgrade.itb' -size +0c -print -quit)"
           test -n "$sysupgrade"
@@ -150,13 +150,17 @@ jobs:
           bl31_uboot="$(find "$target_dir" -maxdepth 1 -type f -name '*bl31-uboot.fip' -size +0c -print -quit)"
           if [ -z "$preloader" ] || [ -z "$bl31_uboot" ]; then
             echo "Boot artifact lookup failed; listing all target outputs:"
-            find "$target_dir" -maxdepth 1 -type f -printf '%p %s bytes\\n' | sort
+            find "$target_dir" -maxdepth 1 -type f -printf '%p %s bytes\n' | sort
             exit 1
           fi
 
           [ "$preloader" = "$target_dir/preloader.bin" ] || cp "$preloader" "$target_dir/preloader.bin"
           [ "$bl31_uboot" = "$target_dir/bl31-uboot.fip" ] || cp "$bl31_uboot" "$target_dir/bl31-uboot.fip"
-          sha256sum "$target_dir"/* > "$target_dir/SHA256SUMS"
+
+          # Hash regular files only; exclude the manifest itself and the packages directory.
+          find "$target_dir" -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 \
+            | sort -z \
+            | xargs -0 -r sha256sum > "$target_dir/SHA256SUMS"
 
       - name: Upload Nokia XG-040G-MD UBI firmware
         uses: actions/upload-artifact@v4
