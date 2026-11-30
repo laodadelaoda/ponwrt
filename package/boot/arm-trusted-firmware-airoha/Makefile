@@ -30,7 +30,7 @@ define Trusted-Firmware-A/an7581-bl2
   $(call Trusted-Firmware-A/bl2/Default)
   BUILD_SUBTARGET:=an7581
   SOC:=EN7581
-  BUILD_DEVICES:=nokia_xg-040g-md-ubi
+  BUILD_DEVICES:=nokia_xg-040g-md-ubi nokia_xg-040g-md-ubi-usb-sfp
 endef
 
 define Trusted-Firmware-A/bl31/Default
