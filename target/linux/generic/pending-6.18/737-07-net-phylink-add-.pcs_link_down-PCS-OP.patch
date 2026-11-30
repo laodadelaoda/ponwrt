@@ -36,7 +36,7 @@ Reviewed-by: Maxime Chevallier <maxime.chevallier@bootlin.com>
  static void phylink_pcs_disable_eee(struct phylink_pcs *pcs)
  {
  	if (pcs && pcs->ops->pcs_disable_eee)
-@@ -1691,6 +1697,9 @@ static void phylink_link_down(struct phy
+@@ -1692,6 +1698,9 @@ static void phylink_link_down(struct phy
  
  	pl->mac_ops->mac_link_down(pl->config, pl->act_link_an_mode,
  				   pl->cur_interface);
