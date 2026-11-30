@@ -180,7 +180,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  
 +	int ret = 0;
 +
-	mutex_lock(&pl->state_mutex);
++	mutex_lock(&pl->state_mutex);
 +
 @@ -1009,9 +1013,14 @@
  	}
