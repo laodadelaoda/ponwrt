@@ -25,7 +25,7 @@ source = trees[0]
 
 makefile = (source / "Makefile").read_text(encoding="utf-8")
 for key, expected in (("VERSION", "6"), ("PATCHLEVEL", "18"), ("SUBLEVEL", "65")):
-    match = re.search(rf"^{key}\\s*=\\s*(\\d+)\\s*$", makefile, re.M)
+    match = re.search(rf"^{key}\s*=\s*(\d+)\s*$", makefile, re.M)
     if not match or match.group(1) != expected:
         raise SystemExit(f"Kernel source version mismatch: expected {key}={expected}")
 
@@ -59,12 +59,12 @@ manifest = []
 for rel in sorted(paths):
     digest = sha256((OUT / rel).read_bytes()).hexdigest()
     manifest.append(f"{digest}  {rel}")
-(OUT / "SOURCE-SHA256SUMS").write_text("\\n".join(manifest) + "\\n")
+(OUT / "SOURCE-SHA256SUMS").write_text("\n".join(manifest) + "\n")
 (OUT / "SOURCE-STATE.txt").write_text(
-    "Linux source: 6.18.65\\n"
-    "Exact state: after the complete build-system patch queue through 737-04; before 737-05\\n"
-    "Method: defer 737-05..10 during make target/linux/prepare; snapshot untouched source files\\n"
-    "Strict replay: isolated snapshot; successful result copied to build tree only after all six patches pass\\n"
+    "Linux source: 6.18.65\n"
+    "Exact state: after the complete build-system patch queue through 737-04; before 737-05\n"
+    "Method: defer 737-05..10 during make target/linux/prepare; snapshot untouched source files\n"
+    "Strict replay: isolated snapshot; successful result copied to build tree only after all six patches pass\n"
 )
 
 print("PCS pre-737-05 source snapshot:")
@@ -77,10 +77,10 @@ for patch in patches:
     output = result.stdout + result.stderr
     print(f"STRICT REPLAY: {patch.name}")
     if output:
-        print(output, end="" if output.endswith("\\n") else "\\n")
+        print(output, end="" if output.endswith("\n") else "\n")
     if result.returncode:
         raise SystemExit(f"Strict replay failed for {patch.name} (exit {result.returncode})")
-    if re.search(r"\\boffset\\s+-?\\d+\\s+lines?\\b|\\bwith fuzz\\b", output, re.I):
+    if re.search(r"\boffset\s+-?\d+\s+lines?\b|\bwith fuzz\b", output, re.I):
         raise SystemExit(f"Non-exact hunk placement detected in {patch.name}")
     rejects = list(OUT.rglob("*.rej"))
     if rejects:
