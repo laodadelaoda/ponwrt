@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nokia-full-\${{ github.ref }}
+  group: nokia-full-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ponwrt-nokia-md-\${{ hashFiles('feeds.conf.default', 'configs/nokia_xg-040g-md-ubi.config') }}
+          key: ponwrt-nokia-md-${{ hashFiles('feeds.conf.default', 'configs/nokia_xg-040g-md-ubi.config') }}
           restore-keys: |
             ponwrt-nokia-md-
 
@@ -103,19 +103,19 @@ jobs:
 
           test ! -e target/linux/generic/hack-6.18/926-crypto-eip93-use-AES-fallback-for-small-requests.patch
 
-          for patch_file in "\${patches[@]}"; do
-            file="$(sed -n 's#^diff --git a/\\([^ ]*\\) b/.*#\\1#p' "$patch_file")"
-            old_blob="$(sed -n 's/^index \\([0-9a-f]\\{40\\}\\)\\.\\.\\([0-9a-f]\\{40\\}\\).*/\\1/p' "$patch_file")"
-            new_blob="$(sed -n 's/^index \\([0-9a-f]\\{40\\}\\)\\.\\.\\([0-9a-f]\\{40\\}\\).*/\\2/p' "$patch_file")"
+          for patch_file in "${patches[@]}"; do
+            file="$(sed -n 's#^diff --git a/\([^ ]*\) b/.*#\1#p' "$patch_file")"
+            old_blob="$(sed -n 's/^index \([0-9a-f]\{40\}\)\.\.\([0-9a-f]\{40\}\).*/\1/p' "$patch_file")"
+            new_blob="$(sed -n 's/^index \([0-9a-f]\{40\}\)\.\.\([0-9a-f]\{40\}\).*/\2/p' "$patch_file")"
             test -n "$file" && test -n "$old_blob" && test -n "$new_blob"
             actual_old="$(git hash-object "$kernel/$file")"
             test "$actual_old" = "$old_blob"
 
             output="$(patch --fuzz=0 --batch --forward -p1 -i "$GITHUB_WORKSPACE/$patch_file" 2>&1)" || {
-              printf '%s\\n' "$output"
+              printf '%s\n' "$output"
               exit 1
             }
-            printf '%s\\n' "$output"
+            printf '%s\n' "$output"
             if grep -Eiq 'offset|fuzz|FAILED|malformed patch|reversed|previously applied' <<<"$output"; then
               echo "Non-exact patch application detected: $patch_file"
               exit 1
