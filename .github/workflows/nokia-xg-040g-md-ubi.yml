@@ -18,7 +18,7 @@ permissions:
 # Manual Full builds are serialized; a second dispatch never cancels an active build.
 concurrency:
   group: nokia-xg-040g-md-ubi
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
