@@ -3,6 +3,14 @@ run-name: Nokia XG-040G-MD UBI build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - kernel/6.18.65-adaptation
+    paths:
+      - '.github/workflows/nokia-xg-040g-md-ubi.yml'
+      - 'package/boot/uboot-airoha/**'
+      - 'package/boot/arm-trusted-firmware-airoha/**'
+      - 'target/linux/airoha/image/an7581.mk'
 
 permissions:
   contents: read
@@ -53,6 +61,10 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$GITHUB_SHA"
           echo "PonWrt source SHA: $actual" | tee source-revisions.txt
+          echo 'U-Boot/TF-A source repository: https://github.com/pbs05/uboot-an758x.git' | tee -a source-revisions.txt
+          echo 'U-Boot/TF-A source SHA: 339ff442536a1c215d73df457e92157fe33594e1' | tee -a source-revisions.txt
+          echo 'U-Boot/TF-A source date: 2026-11-16' | tee -a source-revisions.txt
+          echo 'U-Boot/TF-A source archive: uboot-an758x-2026.11.16~339ff442.tar.zst' | tee -a source-revisions.txt
 
       - name: Update and install pinned feeds
         shell: bash
@@ -146,6 +158,9 @@ jobs:
           set -euo pipefail
           make target/linux/prepare V=s 2>&1 | tee linux-patch-replay.log
 
+          make package/boot/uboot-airoha/prepare V=s 2>&1 | tee uboot-patch-replay.log
+          make package/boot/arm-trusted-firmware-airoha/prepare V=s 2>&1 | tee atf-source-prepare.log
+
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -168,6 +183,41 @@ jobs:
                   + "\n".join(details)
               )
           print("PASS: Linux 6.18.65 patch replay has zero fuzz, zero offset, and zero rejects.")
+          PY
+
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          log = Path("uboot-patch-replay.log").read_text(errors="replace").splitlines()
+          bad = re.compile(
+              r"(?:with fuzz|offset\s+-?\d+\s+lines?|misordered hunks|"
+              r"Hunk #\d+ FAILED|\d+ out of \d+ hunks FAILED|"
+              r"saving rejects to file|Patch failed!|malformed patch|"
+              r"Reversed \(or previously applied\)|can't find file to patch|"
+              r"unexpected end of file)",
+              re.I,
+          )
+          errors = [line for line in log if bad.search(line)]
+          rejects = list(Path("build_dir").glob("target-*/u-boot-*/u-boot-2026.07/**/*.rej"))
+          if errors or rejects:
+              details = errors + [f"Unresolved U-Boot reject file: {path}" for path in rejects]
+              raise SystemExit(
+                  "U-Boot patch replay failed zero-fuzz/zero-offset/zero-reject gate:\n"
+                  + "\n".join(details)
+              )
+          print("PASS: U-Boot patch replay has zero fuzz, zero offset, and zero rejects.")
+
+          tables = [
+              p for p in Path("build_dir").rglob("spi_nand_flash_table.c")
+              if "trusted-firmware-a" in str(p) and "plat/ecnt" in str(p)
+          ]
+          if not tables:
+              raise SystemExit("Missing pbs05 TF-A SPI-NAND flash table after source preparation")
+          for table in tables:
+              if "_SPI_NAND_DEVICE_ID_S35ML02G3" not in table.read_text(errors="replace"):
+                  raise SystemExit(f"S35ML02G3 support missing from {table}")
+          print(f"PASS: pbs05 TF-A source retains S35ML02G3 support ({len(tables)} table copy/copies).")
           PY
 
           python3 - <<'PY'
@@ -341,6 +391,50 @@ jobs:
           sysupgrade="$(find_one '*sysupgrade.itb' 'sysupgrade image')"
           preloader="$(find_one '*-preloader.bin' 'Preloader artifact')"
           fip="$(find_one '*-bl31-uboot.fip' 'BL31/U-Boot FIP artifact')"
+
+          # Match pbs05/uboot-an758x: every image in both FIPs is 1 KiB aligned.
+          python3 - "$preloader" "$fip" <<'PY'
+          import struct
+          import sys
+          from pathlib import Path
+
+          MAGIC = 0xAA640001
+          ALIGNMENT = 1024
+          for name in sys.argv[1:]:
+              data = Path(name).read_bytes()
+              if len(data) < 56:
+                  raise SystemExit(f"{name}: truncated FIP")
+              magic, serial, flags = struct.unpack_from("<IIQ", data, 0)
+              if magic != MAGIC:
+                  raise SystemExit(f"{name}: invalid FIP magic 0x{magic:08x}")
+              pos = 16
+              count = 0
+              while True:
+                  if pos + 40 > len(data):
+                      raise SystemExit(f"{name}: missing FIP ToC terminator")
+                  uuid = data[pos:pos + 16]
+                  image_offset, image_size, image_flags = struct.unpack_from("<QQQ", data, pos + 16)
+                  pos += 40
+                  if uuid == bytes(16):
+                      break
+                  if image_offset % ALIGNMENT:
+                      raise SystemExit(
+                          f"{name}: image {count} offset 0x{image_offset:x} "
+                          f"is not {ALIGNMENT}-byte aligned"
+                      )
+                  if image_size == 0 or image_offset + image_size > len(data):
+                      raise SystemExit(f"{name}: image {count} has invalid bounds")
+                  count += 1
+              if not count:
+                  raise SystemExit(f"{name}: empty FIP")
+              print(f"PASS: {name}: {count} images, all {ALIGNMENT}-byte aligned")
+          PY
+
+          if grep -E 'TCSUPPORT_CPU_EN7523=1.*TCSUPPORT_EMMC=1' build.log; then
+            echo 'Nokia XG-040G-MD SPI-NAND ATF build must not enable the eMMC code path.' >&2
+            exit 1
+          fi
+
           mapfile -t uboot_configs < <(find build_dir/target-* -type f -path '*/u-boot-an7581_nokia_xg-040g-md/u-boot-*/.config' -print 2>/dev/null)
           if [ "${#uboot_configs[@]}" -ne 1 ]; then
             printf 'Expected exactly one Nokia XG-040G-MD U-Boot config; found %s\n' "${#uboot_configs[@]}" >&2
@@ -350,6 +444,25 @@ jobs:
           uboot_dir="${uboot_configs[0]%/.config}"
           grep -qx 'CONFIG_DM_RNG=y' "${uboot_configs[0]}"
           grep -qx 'CONFIG_RNG_AIROHA=y' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_USE_PREBOOT=y' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_ENV_IS_IN_UBI=y' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_ENV_REDUNDANT=y' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_ENV_UBI_PART="ubi"' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_ENV_UBI_VOLUME="ubootenv"' "${uboot_configs[0]}"
+          grep -qx 'CONFIG_ENV_UBI_VOLUME_REDUND="ubootenv2"' "${uboot_configs[0]}"
+          grep -qx '# CONFIG_MTD_UBI_FASTMAP is not set' "${uboot_configs[0]}"
+          uboot_dir="$(dirname "${uboot_configs[0]}")"
+          nokia_uboot_dtsi="$uboot_dir/arch/arm/dts/an7581-nokia-xg-040g-md-u-boot.dtsi"
+          nokia_dts="$uboot_dir/dts/upstream/src/arm64/airoha/an7581-nokia-xg-040g-md.dts"
+          nokia_env="$uboot_dir/defenvs/an7581_nokia_xg-040g-md_env"
+          grep -q 'an758x-recovery-layout-u-boot.dtsi' "$nokia_uboot_dtsi"
+          grep -q 'an758x-status-led-u-boot.dtsi' "$nokia_uboot_dtsi"
+          grep -q 'volume-name = "bosa"' "$nokia_uboot_dtsi"
+          grep -q 'volume-name = "ri"' "$nokia_uboot_dtsi"
+          grep -q 'bootph-all' "$nokia_uboot_dtsi"
+          grep -q 'compatible = "nokia,xg-040g-md-ubi"' "$nokia_dts"
+          grep -q 'ubi_create_board_data=.*bosa.*ri' "$nokia_env"
+          grep -q 'ethaddr_factory=.*ri' "$nokia_env"
           ! grep -qx 'CONFIG_ARMV8_SEC_FIRMWARE_SUPPORT=y' "${uboot_configs[0]}"
           ! grep -qx 'CONFIG_MEASURED_BOOT=y' "${uboot_configs[0]}"
           test -s "$uboot_dir/drivers/rng/airoha-rng.o"
@@ -384,6 +497,10 @@ jobs:
             echo 'EN7572 firmware integration:'
             cat ponwrt-pon-stack-integration.txt
             echo 'Airoha TRNG / KASLR seed build path: PASS'
+            echo 'U-Boot preboot environment hook: PASS'
+            echo 'Preloader and BL31/U-Boot FIP ToC alignment: 1024 bytes (PASS)'
+            echo 'Nokia SPI-NAND ATF build excludes the eMMC code path: PASS'
+            echo 'Nokia UBI redundant environment and BOSA/RI recovery layout: PASS'
             grep -E '^CONFIG_(DM_RNG|RNG_AIROHA)=y$' "${uboot_configs[0]}"
             echo "U-Boot build tree: ${uboot_dir}"
             echo "Linux kernel config: ${kernel_configs[0]}"
@@ -412,6 +529,8 @@ jobs:
             single-device-config-check.txt
             download.log
             linux-patch-replay.log
+            uboot-patch-replay.log
+            atf-source-prepare.log
             linux-patch-replay-report.txt
             ponwrt-pon-stack-integration.txt
             ponwrt-kmod-build-info.txt

@@ -4,8 +4,10 @@ define Build/an7581-emmc-bl2-bl31-uboot
   dd if=$(STAGING_DIR_IMAGE)/an7581_$1-bl31-u-boot.fip of=$@ bs=1 seek=$$((0x20000)) conv=notrunc
 endef
 
+# Match pbs05/uboot-an758x: align every FIP payload to 1 KiB.
 define Build/an7581-preloader
   $(STAGING_DIR_HOST)/bin/fiptool create \
+		--align 1024 \
 		--tb-fw $(STAGING_DIR_IMAGE)/an7581-bl2.bin \
 		$(STAGING_DIR_IMAGE)/an7581_$1-bl2.fip
   cat $(STAGING_DIR_IMAGE)/an7581_$1-bl2.fip >> $@
@@ -13,6 +15,7 @@ endef
 
 define Build/an7581-bl31-uboot
   $(STAGING_DIR_HOST)/bin/fiptool create \
+		--align 1024 \
 		--soc-fw $(STAGING_DIR_IMAGE)/an7581-bl31.lzma \
 		--nt-fw $(STAGING_DIR_IMAGE)/an7581_$1-u-boot.lzma \
 		$(STAGING_DIR_IMAGE)/an7581_$1-bl31-u-boot.fip

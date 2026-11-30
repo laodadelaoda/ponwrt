@@ -66,6 +66,7 @@ TFA_TARGETS:= \
 	an7581-bl2 an7581-bl31 \
 	an7583-bl2 an7583-bl31
 
+# Match pbs05's SPI-NAND build path; the Nokia XG-040G-MD is not an eMMC boot target.
 TFA_MAKE_FLAGS= \
 	ARM32TOOLCHAIN_BASE=$(PKG_BUILD_DIR)/$(BL2_GCC_SOURCE)/bin/arm-none-eabi- \
 	MBEDTLS_DIR=$(PKG_BUILD_DIR)/$(MBEDTLS_SOURCE) \
@@ -73,7 +74,7 @@ TFA_MAKE_FLAGS= \
 	TCSUPPORT_OPENWRT=1 TCSUPPORT_ATF_UNOPEN=0 \
 	TCSUPPORT_CPU_$(SOC)=1 TCSUPPORT_CPU_EN7523=1 \
 	TCSUPPORT_CPU_ARMV8=1 TCSUPPORT_UBOOT_64BIT=1 \
-	TCSUPPORT_EMMC=1 TCSUPPORT_UBOOT=1 TCSUPPORT_BL2_OPTIMIZATION=1 \
+	TCSUPPORT_UBOOT=1 TCSUPPORT_BL2_OPTIMIZATION=1 \
 	TOOLS_DIR=$(STAGING_DIR_HOST)/bin
 
 BL2_GCC_NAME:=arm-gnu-toolchain
@@ -92,18 +93,14 @@ endif
 endef
 
 define Download/atf-airoha
-  SOURCE_DATE:=2026-09-30
-  SOURCE_VERSION:=705478c3d84fb1cba4c2de1bb99c43098b785d61
-  URL:=https://github.com/Ansuel/atf-airoha.git
-  MIRROR_HASH:=24d08b8d47b7c9fa83cda20bd80b38f5872dc48f8ec770cb82582e7fa0c5b75c
+  SOURCE_DATE:=2026-11-16
+  SOURCE_VERSION:=339ff442536a1c215d73df457e92157fe33594e1
+  URL:=https://github.com/pbs05/uboot-an758x.git
+  MIRROR_HASH:=skip
   PROTO:=git
-  FILE:=atf-airoha-$$$$(subst -,.,$$$$(SOURCE_DATE))~$$$$(call version_abbrev,$$$$(SOURCE_VERSION)).tar.zst
-  SUBDIR:=atf-airoha
-endef
-
-define Download/atf-airoha-host
-  $(call Download/atf-airoha)
-  FILE:=atf-airoha-host-$$$$(subst -,.,$$$$(SOURCE_DATE))~$$$$(call version_abbrev,$$$$(SOURCE_VERSION)).tar.zst
+  FILE:=uboot-an758x-2026.11.16~339ff442.tar.zst
+  # Reuse the same pinned git archive as U-Boot; skip selects the git-clone fallback.
+  SUBDIR:=u-boot-2026.07
 endef
 
 MBEDTLS_NAME:=mbedtls
@@ -120,8 +117,8 @@ define Download/mbedtls
 endef
 
 define Host/Prepare
-	$(eval $(call Download,atf-airoha-host))
-	$(TAR) -C $(HOST_BUILD_DIR) --strip-components=1 -xf $(DL_DIR)/$(FILE)
+	$(eval $(call Download,atf-airoha))
+	$(TAR) -C $(HOST_BUILD_DIR) --strip-components=2 -xf $(DL_DIR)/$(FILE)
 endef
 
 HOST_CFLAGS += \
@@ -149,7 +146,7 @@ define Build/Prepare
 	$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE)
 
 	$(eval $(call Download,atf-airoha))
-	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=1 -xf $(DL_DIR)/$(FILE)
+	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=2 -xf $(DL_DIR)/$(FILE)
 endef
 
 define Build/Compile/bl2

@@ -2,7 +2,15 @@ include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/kernel.mk
 
 PKG_VERSION:=2026.07
-PKG_HASH:=78e8bfc382fe388f9b55aa1daf8c563522a037779b5d4c349d1415e381f1243e
+# Pin the complete Airoha U-Boot + TF-A source tree to pbs05's reviewed 2026-11-16 main.
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=https://github.com/pbs05/uboot-an758x.git
+PKG_SOURCE_DATE:=2026-11-16
+PKG_SOURCE_VERSION:=339ff442536a1c215d73df457e92157fe33594e1
+PKG_SOURCE_SUBDIR:=u-boot-$(PKG_VERSION)
+PKG_SOURCE:=uboot-an758x-2026.11.16~339ff442.tar.zst
+# Force OpenWrt's pinned git-clone/archive fallback; SOURCE_VERSION is the immutable integrity anchor.
+PKG_MIRROR_HASH:=skip
 PKG_BUILD_DEPENDS:=arm-trusted-firmware-tools/host
 
 UBOOT_USE_INTREE_DTC:=1
