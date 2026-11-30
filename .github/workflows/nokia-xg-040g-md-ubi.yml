@@ -3,6 +3,9 @@ run-name: Nokia XG-040G-MD UBI build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/pcs-737-exact-replay-6.18.65
 
 permissions:
   contents: read
@@ -145,6 +148,10 @@ jobs:
         run: |
           set -euo pipefail
           make target/linux/prepare V=s 2>&1 | tee linux-patch-replay.log
+
+          # Reconstruct the exact source state immediately before PCS 737-05.
+          # This runs in an isolated temporary tree and does not modify build_dir.
+          python3 .github/scripts/reconstruct-pcs-737-pre05.py
 
           python3 - <<'PY'
           import re
@@ -413,6 +420,7 @@ jobs:
             download.log
             linux-patch-replay.log
             linux-patch-replay-report.txt
+            pcs-737-pre05-source/**
             ponwrt-pon-stack-integration.txt
             ponwrt-kmod-build-info.txt
             output/kmods/BUILD-INFO.txt
