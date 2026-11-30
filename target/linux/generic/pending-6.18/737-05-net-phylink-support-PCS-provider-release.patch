@@ -175,9 +175,9 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +	mutex_unlock(&pl->state_mutex);
 +
  	/* Then validate the link parameters with the MAC */
-@@ -994,5 +994,9 @@
+@@ -1006,5 +1006,9 @@
  {
- 	struct phylink_pcs *pcs = NULL;
+ 	struct phylink_pcs *pcs;
  
 +	int ret = 0;
 +
@@ -185,7 +185,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +
  	if (pl->mac_ops->mac_select_pcs) {
  		pcs = pl->mac_ops->mac_select_pcs(pl->config,
-@@ -1009,9 +1013,14 @@
+@@ -1021,9 +1025,14 @@
  	}
  
  	if (IS_ERR_OR_NULL(pcs))
