@@ -1,38 +1,30 @@
-name: Release PonWrt
-run-name: Release PonWrt ${{ inputs.tag }}
+name: Nokia XG-040G-MD UBI Full
 
 on:
+  push:
+    branches:
+      - rebuild/pbs05-clean-20261201
+    paths:
+      - '.github/workflows/release.yml'
+      - 'configs/nokia_xg-040g-md-ubi.config'
+      - 'feeds.conf.default'
+      - 'package/kernel/linux/modules/crypto.mk'
+      - 'target/linux/airoha/**'
+      - 'target/linux/generic/hack-6.18/**'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag
-        required: true
-        type: string
-      prerelease:
-        description: Mark as prerelease
-        required: true
-        default: true
-        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag }}
+  group: nokia-full-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build ${{ matrix.target }}
+    name: Nokia XG-040G-MD UBI Full
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-    environment: release
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - an7581
-          - an7583
 
     steps:
       - uses: actions/checkout@v6
@@ -62,87 +54,95 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ponwrt-dl-${{ matrix.target }}-${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
+          key: ponwrt-nokia-md-\${{ hashFiles('feeds.conf.default', 'configs/nokia_xg-040g-md-ubi.config') }}
           restore-keys: |
-            ponwrt-dl-${{ matrix.target }}-
+            ponwrt-nokia-md-
 
-      - name: Install feeds
+      - name: Update and install feeds
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Load repository signing key
-        env:
-          PONWRT_APK_PRIVATE_KEY: ${{ secrets.PONWRT_APK_PRIVATE_KEY }}
+      - name: Configure Nokia XG-040G-MD UBI only
         run: |
-          if [ -n "$PONWRT_APK_PRIVATE_KEY" ]; then
-            umask 077
-            printf '%s\n' "$PONWRT_APK_PRIVATE_KEY" > private-key.pem
-            openssl ec -in private-key.pem -pubout -out public-key.pem
-          fi
-
-      - name: Configure ${{ matrix.target }}
-        run: |
-          ./scripts/kconfig.pl + \
-            "configs/${{ matrix.target }}.config" \
-            configs/release.config > .config
+          cp configs/nokia_xg-040g-md-ubi.config .config
           make defconfig
+          grep -qx 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
+          test "$(grep -c '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y$' .config)" -eq 1
+          grep -qx 'CONFIG_PACKAGE_kmod-crypto-hw-eip93=m' .config
 
-      - name: Download sources
+      - name: Download build sources
         run: make download -j"$(nproc)"
 
-      - name: Build ${{ matrix.target }}
+      - name: Verify EIP93 patch replay against pristine Linux 6.18.60
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find dl -maxdepth 1 -type f -name 'linux-6.18.60.tar.xz' -print -quit)"
+          if [ -z "$archive" ]; then
+            archive="$RUNNER_TEMP/linux-6.18.60.tar.xz"
+            curl -L --fail --retry 3 \
+              https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz \
+              -o "$archive"
+          fi
+          echo "3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e  $archive" | sha256sum -c -
+          tar -xf "$archive" -C "$RUNNER_TEMP"
+          kernel="$RUNNER_TEMP/linux-6.18.60"
+
+          patches=(
+            target/linux/generic/hack-6.18/927-crypto-eip93-aead.patch
+            target/linux/generic/hack-6.18/928-crypto-eip93-cipher.patch
+            target/linux/generic/hack-6.18/929-crypto-eip93-cipher-h.patch
+            target/linux/generic/hack-6.18/930a-crypto-eip93-common.patch
+            target/linux/generic/hack-6.18/931-crypto-eip93-common-h.patch
+            target/linux/generic/hack-6.18/932-crypto-eip93-hash.patch
+            target/linux/generic/hack-6.18/933-crypto-eip93-hash-h.patch
+            target/linux/generic/hack-6.18/935-crypto-eip93-main.patch
+            target/linux/generic/hack-6.18/935a-crypto-eip93-main-h.patch
+          )
+
+          test ! -e target/linux/generic/hack-6.18/926-crypto-eip93-use-AES-fallback-for-small-requests.patch
+
+          for patch_file in "\${patches[@]}"; do
+            file="$(sed -n 's#^diff --git a/\\([^ ]*\\) b/.*#\\1#p' "$patch_file")"
+            old_blob="$(sed -n 's/^index \\([0-9a-f]\\{40\\}\\)\\.\\.\\([0-9a-f]\\{40\\}\\).*/\\1/p' "$patch_file")"
+            new_blob="$(sed -n 's/^index \\([0-9a-f]\\{40\\}\\)\\.\\.\\([0-9a-f]\\{40\\}\\).*/\\2/p' "$patch_file")"
+            test -n "$file" && test -n "$old_blob" && test -n "$new_blob"
+            actual_old="$(git hash-object "$kernel/$file")"
+            test "$actual_old" = "$old_blob"
+
+            output="$(patch --fuzz=0 --batch --forward -p1 -i "$GITHUB_WORKSPACE/$patch_file" 2>&1)" || {
+              printf '%s\\n' "$output"
+              exit 1
+            }
+            printf '%s\\n' "$output"
+            if grep -Eiq 'offset|fuzz|FAILED|malformed patch|reversed|previously applied' <<<"$output"; then
+              echo "Non-exact patch application detected: $patch_file"
+              exit 1
+            fi
+
+            actual_new="$(git hash-object "$kernel/$file")"
+            test "$actual_new" = "$new_blob"
+            echo "PASS: $patch_file (exact blob, zero fuzz, zero offset, zero reject)"
+          done
+
+      - name: Full firmware build
         run: make -j"$(nproc)"
 
-      - name: Pack ${{ matrix.target }}
+      - name: Verify firmware and boot artifacts
         run: |
-          mkdir release
-          tar --zstd -cf "release/ponwrt-${{ matrix.target }}.tar.zst" \
-            -C bin/targets/airoha "${{ matrix.target }}"
+          set -euo pipefail
+          target_dir=bin/targets/airoha/an7581
+          test -d "$target_dir"
+          test -n "$(find "$target_dir" -maxdepth 1 -type f -name '*sysupgrade.itb' -print -quit)"
+          test -s "$target_dir/preloader.bin"
+          test -s "$target_dir/bl31-uboot.fip"
+          sha256sum "$target_dir"/* > "$target_dir/SHA256SUMS"
 
-      - name: Upload ${{ matrix.target }}
+      - name: Upload Nokia XG-040G-MD UBI firmware
         uses: actions/upload-artifact@v4
         with:
-          name: ponwrt-${{ matrix.target }}
-          path: release/*.tar.zst
+          name: nokia-xg-040g-md-ubi-full
+          path: bin/targets/airoha/an7581/*
           if-no-files-found: error
-          retention-days: 7
-
-  release:
-    name: Create release
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-
-    steps:
-      - name: Download firmware archives
-        uses: actions/download-artifact@v4
-        with:
-          pattern: ponwrt-*
-          path: release
-          merge-multiple: true
-
-      - name: Create checksums
-        working-directory: release
-        run: sha256sum *.tar.zst > sha256sums
-
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          PRERELEASE: ${{ inputs.prerelease }}
-        run: |
-          args=(
-            "$RELEASE_TAG"
-            release/*.tar.zst
-            release/sha256sums
-            --repo "$GITHUB_REPOSITORY"
-            --target "$GITHUB_SHA"
-            --title "PonWrt $RELEASE_TAG"
-            --generate-notes
-          )
-          if [ "$PRERELEASE" = true ]; then
-            args+=(--prerelease)
-          fi
-          gh release create "${args[@]}"
+          retention-days: 14
