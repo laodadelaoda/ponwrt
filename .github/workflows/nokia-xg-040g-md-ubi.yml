@@ -3,6 +3,9 @@ run-name: Nokia XG-040G-MD UBI build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/pcs-737-exact-replay-6.18.65
 
 permissions:
   contents: read
