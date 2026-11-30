@@ -131,7 +131,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
  	int ret;
  
 +	mutex_lock(&pl->state_mutex);
-+ Get the PCS for this interface mode */
+ 	/* Get the PCS for this interface mode */
  	if (pl->mac_ops->mac_select_pcs) {
  		pcs = pl->mac_ops->mac_select_pcs(pl->config, state->interface);
 -		if (IS_ERR(pcs))
@@ -139,7 +139,6 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
 +			mutex_unlock(&pl->state_mutex);
  			return PTR_ERR(pcs);
 +		}
- 	/*
 @@ -570,6 +576,7 @@ static int phylink_validate_mac_and_pcs(
  		 * error and backtrace rather than oopsing the kernel.
  		 */
