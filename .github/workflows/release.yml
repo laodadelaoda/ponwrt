@@ -116,7 +116,7 @@ jobs:
             actual_old="$(git hash-object "$kernel/$file")"
             test "$actual_old" = "$old_blob"
 
-            output="$(patch --fuzz=0 --batch --forward -p1 -i "$GITHUB_WORKSPACE/$patch_file" 2>&1)" || {
+            output="$(patch --directory="$kernel" --fuzz=0 --batch --forward -p1 -i "$GITHUB_WORKSPACE/$patch_file" 2>&1)" || {
               printf '%s\n' "$output"
               exit 1
             }
