@@ -70,11 +70,16 @@ jobs:
           grep -qx 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
           test "$(grep -c '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y$' .config)" -eq 1
           grep -qx 'CONFIG_PACKAGE_kmod-crypto-hw-eip93=m' .config
+          grep -qx 'CONFIG_PACKAGE_airoha-ponctl=y' .config
+          grep -qx 'CONFIG_PACKAGE_airoha-pond=y' .config
+          grep -qx 'CONFIG_PACKAGE_luci-app-iptv=y' .config
+          grep -qx 'CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
           grep -qx 'CONFIG_RANDOMIZE_BASE=y' target/linux/airoha/an7581/config-6.18
           grep -qx 'CONFIG_HW_RANDOM_AIROHA=y' target/linux/airoha/an7581/config-6.18
           grep -q -- '--enable RNG_AIROHA' package/boot/uboot-airoha/Makefile
           test "$(grep -c 'vbus-supply = <&reg_usb_5v>;' target/linux/airoha/dts/an7581-nokia_xg-040g-md-common.dtsi)" -eq 2
           grep -q 'openwrt-pon-drivers.git\^e4a43262a7dbf9abe269e5661e81dc302a37d822' feeds.conf.default
+          grep -q 'openwrt-pon-userspace.git\\^08996ca5679b6f643ba0433f3cae745f7a5ee8bc' feeds.conf.default
 
       - name: Download build sources
         run: make download -j"$(nproc)"
@@ -134,38 +139,24 @@ jobs:
       - name: Full firmware build
         run: make -j"$(nproc)"
 
-      - name: Verify firmware and boot artifacts
+      - name: Verify Nokia sysupgrade image (boot artifacts excluded)
         shell: bash
         run: |
           set -euo pipefail
           target_dir=bin/targets/airoha/an7581
           test -d "$target_dir"
-          echo "Generated target files:"
-          find "$target_dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
-
           sysupgrade="$(find "$target_dir" -maxdepth 1 -type f -name '*sysupgrade.itb' -size +0c -print -quit)"
           test -n "$sysupgrade"
+          sha256sum "$sysupgrade" > "$target_dir/SHA256SUMS"
+          echo "Verified sysupgrade image:"
+          ls -lh "$sysupgrade" "$target_dir/SHA256SUMS"
 
-          preloader="$(find "$target_dir" -maxdepth 1 -type f -name '*preloader.bin' -size +0c -print -quit)"
-          bl31_uboot="$(find "$target_dir" -maxdepth 1 -type f -name '*bl31-uboot.fip' -size +0c -print -quit)"
-          if [ -z "$preloader" ] || [ -z "$bl31_uboot" ]; then
-            echo "Boot artifact lookup failed; listing all target outputs:"
-            find "$target_dir" -maxdepth 1 -type f -printf '%p %s bytes\n' | sort
-            exit 1
-          fi
-
-          [ "$preloader" = "$target_dir/preloader.bin" ] || cp "$preloader" "$target_dir/preloader.bin"
-          [ "$bl31_uboot" = "$target_dir/bl31-uboot.fip" ] || cp "$bl31_uboot" "$target_dir/bl31-uboot.fip"
-
-          # Hash regular files only; exclude the manifest itself and the packages directory.
-          find "$target_dir" -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 \
-            | sort -z \
-            | xargs -0 -r sha256sum > "$target_dir/SHA256SUMS"
-
-      - name: Upload Nokia XG-040G-MD UBI firmware
+      - name: Upload Nokia XG-040G-MD UBI sysupgrade only
         uses: actions/upload-artifact@v4
         with:
-          name: nokia-xg-040g-md-ubi-full
-          path: bin/targets/airoha/an7581/*
+          name: nokia-xg-040g-md-ubi-sysupgrade
+          path: |
+            bin/targets/airoha/an7581/*sysupgrade.itb
+            bin/targets/airoha/an7581/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
