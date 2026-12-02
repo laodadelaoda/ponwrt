@@ -79,7 +79,7 @@ jobs:
           grep -q -- '--enable RNG_AIROHA' package/boot/uboot-airoha/Makefile
           test "$(grep -c 'vbus-supply = <&reg_usb_5v>;' target/linux/airoha/dts/an7581-nokia_xg-040g-md-common.dtsi)" -eq 2
           grep -q 'openwrt-pon-drivers.git\^e4a43262a7dbf9abe269e5661e81dc302a37d822' feeds.conf.default
-          grep -q 'openwrt-pon-userspace.git\\^08996ca5679b6f643ba0433f3cae745f7a5ee8bc' feeds.conf.default
+          grep -Fq 'openwrt-pon-userspace.git^08996ca5679b6f643ba0433f3cae745f7a5ee8bc' feeds.conf.default
 
       - name: Download build sources
         run: make download -j"$(nproc)"
