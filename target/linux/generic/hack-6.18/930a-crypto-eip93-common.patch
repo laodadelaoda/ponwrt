@@ -184,7 +184,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 +	rctx->sg_dst = reqdst;
 +}
 +
-@@ -150,26 +243,26 @@ static int eip93_make_sg_copy(struct scatterlist *src, struct scatterlist **dst,
+@@ -150,12 +243,12 @@ static int eip93_make_sg_copy(struct scatterlist *src, struct scatterlist **dst,
 -			      const u32 len, const bool copy)
 +			      const u32 len, const bool copy, gfp_t gfp)
  {
@@ -203,7 +203,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 @@ -201,1 +294,1 @@
 -int check_valid_request(struct eip93_cipher_reqctx *rctx)
 +int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp)
-@@ -270,7 +363,9 @@
+@@ -270,9 +363,9 @@
  	copy_len = max(totlen_src, totlen_dst);
  	if (!src_align) {
 -		err = eip93_make_sg_copy(src, &rctx->sg_src, copy_len, true);
@@ -216,7 +216,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 -		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false);
 +		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false, gfp);
 
-@@ -494,7 +589,7 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
+@@ -494,7 +587,7 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
  		 * Maybe refine by slowing down at EIP93_RING_BUSY
  		 */
  again:
@@ -225,7 +225,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  			err = eip93_put_descriptor(eip93, cdesc);
  		if (err) {
  			usleep_range(EIP93_RING_BUSY_DELAY,
-@@ -523,7 +618,9 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -523,7 +616,9 @@ int eip93_send_req(struct crypto_async_request *async,
  	u32 split = datalen;
  	u32 start, end, ctr, blocks;
  	u32 iv[AES_BLOCK_SIZE / sizeof(u32)];
@@ -236,7 +236,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  
  	rctx->sa_state_ctr = NULL;
  	rctx->sa_state = NULL;
-@@ -573,20 +670,26 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -573,20 +668,26 @@ int eip93_send_req(struct crypto_async_request *async,
  
  			rctx->sa_state_ctr_base = dma_map_single(eip93->dev, rctx->sa_state_ctr,
  								 sizeof(*rctx->sa_state_ctr),
@@ -267,7 +267,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  
  	cdesc.pe_ctrl_stat_word = FIELD_PREP(EIP93_PE_CTRL_PE_READY_DES_TRING_OWN,
  					     EIP93_PE_CTRL_HOST_READY);
-@@ -596,6 +699,11 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -596,6 +697,10 @@ int eip93_send_req(struct crypto_async_request *async,
  	scoped_guard(spinlock_bh, &eip93->ring->idr_lock)
  		crypto_async_idr = idr_alloc(&eip93->ring->crypto_async_idr, async, 0,
  					     FIELD_MAX(EIP93_PE_USER_ID_CRYPTO_IDR) + 1,
@@ -279,7 +279,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  
  	cdesc.user_id = FIELD_PREP(EIP93_PE_USER_ID_CRYPTO_IDR, (u16)crypto_async_idr) |
  			FIELD_PREP(EIP93_PE_USER_ID_DESC_FLAGS, rctx->desc_flags);
-@@ -607,7 +715,7 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -607,7 +712,7 @@ int eip93_send_req(struct crypto_async_request *async,
  	 */
  	if (!dma_map_sg(eip93->dev, dst, rctx->dst_nents, DMA_BIDIRECTIONAL)) {
  		err = -ENOMEM;
@@ -288,7 +288,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  	}
  
  	if (src != dst &&
-@@ -616,21 +724,32 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -616,21 +721,32 @@ int eip93_send_req(struct crypto_async_request *async,
  		goto free_sg_dma;
  	}
  
@@ -328,7 +328,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  free_sa_state:
  	kfree(rctx->sa_state);
  
-@@ -687,12 +806,12 @@ void eip93_handle_result(struct eip93_device *eip93, struct eip93_cipher_reqctx
+@@ -687,12 +803,12 @@ void eip93_handle_result(struct eip93_device *eip93, struct eip93_cipher_reqctx
  	if (rctx->sa_state_ctr)
  		dma_unmap_single(eip93->dev, rctx->sa_state_ctr_base,
  				 sizeof(*rctx->sa_state_ctr),
@@ -343,7 +343,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  
  	if (!IS_ECB(rctx->flags))
  		memcpy(reqiv, rctx->sa_state->state_iv, rctx->ivsize);
-@@ -743,7 +862,8 @@ int eip93_hmac_setkey(u32 ctx_flags, const u8 *key, unsigned int keylen,
+@@ -743,7 +859,8 @@ int eip93_hmac_setkey(u32 ctx_flags, const u8 *key, unsigned int keylen,
  
  	rctx = ahash_request_ctx_dma(req);
  	crypto_init_wait(&wait);
