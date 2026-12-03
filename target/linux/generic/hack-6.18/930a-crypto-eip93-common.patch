@@ -217,7 +217,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 -		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false);
 +		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false, gfp);
 
-@@ -380,130 +473,208 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
+@@ -380,130 +473,216 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
 -static int eip93_scatter_combine(struct eip93_device *eip93,
 -				 struct eip93_cipher_reqctx *rctx,
 -				 u32 datalen, u32 split, int offsetin)
