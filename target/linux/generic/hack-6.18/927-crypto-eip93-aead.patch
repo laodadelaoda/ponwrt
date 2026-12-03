@@ -1,5 +1,5 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/inside-secure/eip93/eip93-aead.c
-index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2c6648745 100644
+index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5d88f55f5 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-aead.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-aead.c
 @@ -36,6 +36,12 @@ void eip93_aead_handle_result(struct crypto_async_request *async, int err)
