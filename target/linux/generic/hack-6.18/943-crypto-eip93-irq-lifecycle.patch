@@ -39,7 +39,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 
  	idr_destroy(&eip93->ring->crypto_async_idr);
  }
-@@ -451,11 +451,5 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+@@ -451,11 +459,5 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  	eip93->irq = platform_get_irq(pdev, 0);
  	if (eip93->irq < 0)
  		return eip93->irq;
@@ -53,7 +53,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
  	eip93->ring = devm_kcalloc(eip93->dev, 1, sizeof(*eip93->ring), GFP_KERNEL);
  	if (!eip93->ring)
  		return -ENOMEM;
-@@ -474,6 +474,15 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+@@ -480,6 +482,15 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  	eip93_initialize(eip93, algo_flags);
 
 +	/* All software state and hardware interrupt masks are now initialized. */
