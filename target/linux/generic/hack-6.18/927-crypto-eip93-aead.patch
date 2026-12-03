@@ -19,7 +19,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  
  -	err = check_valid_request(rctx);
 +	err = check_valid_request(rctx,
-		(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC);
++		(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC);
  	if (err) {
 -		aead_request_complete(req, err);
 +		eip93_cleanup_sg_copies(rctx, req->src, req->dst);
