@@ -14,13 +14,14 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/in
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-main.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
-@@ -419,12 +419,21 @@ static void eip93_cleanup(struct eip93_device *eip93)
+@@ -419,13 +419,22 @@ static void eip93_cleanup(struct eip93_device *eip93)
  {
 -	tasklet_kill(&eip93->ring->done_task);
 -
 -	/* Clear/ack all interrupts before disable all */
 -	eip93_irq_clear(eip93, EIP93_INT_ALL);
  	eip93_irq_disable(eip93, EIP93_INT_ALL);
+ 
 +	eip93_irq_clear(eip93, EIP93_INT_ALL);
 +
 +	if (eip93->irq_requested) {
