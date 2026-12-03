@@ -41,7 +41,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
  
  	idr_destroy(&eip93->ring->crypto_async_idr);
  }
-@@ -454,11 +463,5 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+@@ -454,13 +463,7 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  	eip93->irq = platform_get_irq(pdev, 0);
  	if (eip93->irq < 0)
  		return eip93->irq;
