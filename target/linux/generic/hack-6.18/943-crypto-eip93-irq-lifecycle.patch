@@ -1,4 +1,5 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/inside-secure/eip93/eip93-main.h
+index 0be6e7329939a73169abbc7be83bfa844d780727..337b8debbea581be42dffc30e3bcab6ff89d63f6 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-main.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-main.h
 @@ -98,7 +98,8 @@ struct eip93_device {
@@ -12,6 +13,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/in
  };
 
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
+index 6d5fb8a27d5172c2a71bad16d84d9ebd3c24c48a..7c87df3268199e41a37f370b483923361b8ab208 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-main.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
 @@ -419,13 +419,22 @@ static void eip93_cleanup(struct eip93_device *eip93)
