@@ -15,7 +15,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  
  	aead_request_complete(req, err);
  }
-@@ -48,11 +54,15 @@ static int eip93_aead_send_req(struct crypto_async_request *async)
+@@ -48,11 +54,16 @@ static int eip93_aead_send_req(struct crypto_async_request *async)
  
  -	err = check_valid_request(rctx);
 +	err = check_valid_request(rctx,
@@ -34,7 +34,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  }
  
  /* Crypto aead API functions */
-@@ -68,7 +78,6 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
+@@ -68,7 +79,6 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
  	ctx->type = tmpl->type;
@@ -42,7 +42,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  
  	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
  	if (!ctx->sa_record)
-@@ -81,8 +90,6 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
+@@ -81,8 +91,6 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
  
@@ -51,7 +51,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  	kfree(ctx->sa_record);
  }
  
-@@ -152,8 +159,6 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+@@ -152,8 +160,6 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  				ctx->authsize, sa_record->sa_i_digest,
  				sa_record->sa_o_digest, false);
  
@@ -60,7 +60,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  	return ret;
  }
  
-@@ -171,18 +176,6 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
+@@ -171,18 +177,6 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
  	return 0;
  }
  
@@ -79,7 +79,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  static int eip93_aead_crypt(struct aead_request *req)
  {
  	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
-@@ -191,11 +184,44 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -191,11 +185,44 @@ static int eip93_aead_crypt(struct aead_request *req)
  	struct crypto_aead *aead = crypto_aead_reqtfm(req);
  	int ret;
  
@@ -129,7 +129,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  
  	rctx->textsize = req->cryptlen;
  	rctx->blksize = ctx->blksize;
-@@ -205,12 +231,18 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -205,12 +232,18 @@ static int eip93_aead_crypt(struct aead_request *req)
  	rctx->sg_dst = req->dst;
  	rctx->ivsize = crypto_aead_ivsize(aead);
  	rctx->desc_flags = EIP93_DESC_AEAD;
@@ -150,7 +150,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  }
  
  static int eip93_aead_encrypt(struct aead_request *req)
-@@ -220,15 +252,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
+@@ -220,15 +253,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
  
  	rctx->flags = ctx->flags;
  	rctx->flags |= EIP93_ENCRYPT;
@@ -166,7 +166,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..dcc6d3641126031051ff7afb578eeec2
  
  	return eip93_aead_crypt(req);
  }
-@@ -238,21 +261,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
+@@ -238,21 +262,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
  	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
  
