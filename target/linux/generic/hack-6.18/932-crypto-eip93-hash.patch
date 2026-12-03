@@ -65,7 +65,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  
  	/*
  	 * With partial_hash assume SHA256_DIGEST_SIZE buffer is passed.
-@@ -205,249 +215,337 @@ static void __eip93_hash_init(struct ahash_request *req)
+@@ -205,249 +215,342 @@ static void __eip93_hash_init(struct ahash_request *req)
  	INIT_LIST_HEAD(&rctx->blocks);
  }
  
