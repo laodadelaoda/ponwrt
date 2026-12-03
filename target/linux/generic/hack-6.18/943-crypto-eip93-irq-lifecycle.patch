@@ -2,6 +2,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/in
 --- a/drivers/crypto/inside-secure/eip93/eip93-main.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-main.h
 @@ -98,7 +98,8 @@ struct eip93_device {
+ struct eip93_device {
  	void __iomem		*base;
  	struct device		*dev;
  	struct clk		*clk;
