@@ -586,7 +586,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  		case EIP93_HASH_SHA256:
  			memcpy(req->result, sha256_zero_message_hash,
  			       SHA256_DIGEST_SIZE);
-@@ -464,109 +562,198 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
+@@ -464,109 +562,199 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
  			memcpy(req->result, md5_zero_message_hash,
  			       MD5_DIGEST_SIZE);
  			break;
@@ -850,7 +850,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  }
  
  static int eip93_hash_cra_init(struct crypto_tfm *tfm)
-@@ -580,6 +767,7 @@ static int eip93_hash_cra_init(struct crypto_tfm *tfm)
+@@ -580,6 +768,7 @@ static int eip93_hash_cra_init(struct crypto_tfm *tfm)
  
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
@@ -858,7 +858,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  
  	return 0;
  }
-@@ -598,8 +786,24 @@ static int eip93_hash_digest(struct ahash_request *req)
+@@ -598,8 +787,24 @@ static int eip93_hash_digest(struct ahash_request *req)
  static int eip93_hash_import(struct ahash_request *req, const void *in)
  {
  	struct eip93_hash_reqctx *rctx = ahash_request_ctx_dma(req);
