@@ -217,15 +217,345 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 -		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false);
 +		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false, gfp);
 
-@@ -494,7 +587,7 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
- 		 * Maybe refine by slowing down at EIP93_RING_BUSY
- 		 */
- again:
+@@ -380,130 +473,208 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
+-static int eip93_scatter_combine(struct eip93_device *eip93,
+-				 struct eip93_cipher_reqctx *rctx,
+-				 u32 datalen, u32 split, int offsetin)
+-{
+-	struct eip93_descriptor *cdesc = rctx->cdesc;
+-	struct scatterlist *sgsrc = rctx->sg_src;
+-	struct scatterlist *sgdst = rctx->sg_dst;
+-	unsigned int remainin = sg_dma_len(sgsrc);
+-	unsigned int remainout = sg_dma_len(sgdst);
+-	dma_addr_t saddr = sg_dma_address(sgsrc);
+-	dma_addr_t daddr = sg_dma_address(sgdst);
+-	dma_addr_t state_addr;
+-	u32 src_addr, dst_addr, len, n;
+-	bool nextin = false;
+-	bool nextout = false;
+-	int offsetout = 0;
+-	int err;
+-
+-	if (IS_ECB(rctx->flags))
+-		rctx->sa_state_base = 0;
+-
+-	if (split < datalen) {
+-		state_addr = rctx->sa_state_ctr_base;
+-		n = split;
+-	} else {
+-		state_addr = rctx->sa_state_base;
+-		n = datalen;
+-	}
+-
+-	do {
+-		if (nextin) {
+-			sgsrc = sg_next(sgsrc);
+-			remainin = sg_dma_len(sgsrc);
+-			if (remainin == 0)
+-				continue;
+-
+-			saddr = sg_dma_address(sgsrc);
+-			offsetin = 0;
+-			nextin = false;
+-		}
+-
+-		if (nextout) {
+-			sgdst = sg_next(sgdst);
+-			remainout = sg_dma_len(sgdst);
+-			if (remainout == 0)
+-				continue;
+-
+-			daddr = sg_dma_address(sgdst);
+-			offsetout = 0;
+-			nextout = false;
+-		}
+-		src_addr = saddr + offsetin;
+-		dst_addr = daddr + offsetout;
+-
+-		if (remainin == remainout) {
+-			len = remainin;
+-			if (len > n) {
+-				len = n;
+-				remainin -= n;
+-				remainout -= n;
+-				offsetin += n;
+-				offsetout += n;
+-			} else {
+-				nextin = true;
+-				nextout = true;
+-			}
+-		} else if (remainin < remainout) {
+-			len = remainin;
+-			if (len > n) {
+-				len = n;
+-				remainin -= n;
+-				remainout -= n;
+-				offsetin += n;
+-				offsetout += n;
+-			} else {
+-				offsetout += len;
+-				remainout -= len;
+-				nextin = true;
+-			}
+-		} else {
+-			len = remainout;
+-			if (len > n) {
+-				len = n;
+-				remainin -= n;
+-				remainout -= n;
+-				offsetin += n;
+-				offsetout += n;
+-			} else {
+-				offsetin += len;
+-				remainin -= len;
+-				nextout = true;
+-			}
+-		}
+-		n -= len;
+-
+-		cdesc->src_addr = src_addr;
+-		cdesc->dst_addr = dst_addr;
+-		cdesc->state_addr = state_addr;
+-		cdesc->pe_length_word = FIELD_PREP(EIP93_PE_LENGTH_HOST_PE_READY,
+-						   EIP93_PE_LENGTH_HOST_READY);
+-		cdesc->pe_length_word |= FIELD_PREP(EIP93_PE_LENGTH_LENGTH, len);
+-
+-		if (n == 0) {
+-			n = datalen - split;
+-			split = datalen;
+-			state_addr = rctx->sa_state_base;
+-		}
+-
+-		if (n == 0)
+-			cdesc->user_id |= FIELD_PREP(EIP93_PE_USER_ID_DESC_FLAGS,
+-						     EIP93_DESC_LAST);
+-
+-		/*
+-		 * Loop - Delay - No need to rollback
+-		 * Maybe refine by slowing down at EIP93_RING_BUSY
+-		 */
+-again:
 -		scoped_guard(spinlock_irqsave, &eip93->ring->write_lock)
-+		scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock)
- 			err = eip93_put_descriptor(eip93, cdesc);
- 		if (err) {
- 			usleep_range(EIP93_RING_BUSY_DELAY,
+-			err = eip93_put_descriptor(eip93, cdesc);
+-		if (err) {
+-			usleep_range(EIP93_RING_BUSY_DELAY,
+-				     EIP93_RING_BUSY_DELAY * 2);
+-			goto again;
+-		}
+-		/* Writing new descriptor count starts DMA action */
+-		writel(1, eip93->base + EIP93_REG_PE_CD_COUNT);
+-	} while (n);
+-
+-	return -EINPROGRESS;
+-}
++static int eip93_scatter_walk(struct eip93_cipher_reqctx *rctx,
++			      u32 datalen, u32 split, int offsetin,
++			      struct eip93_descriptor *descs)
++{
++	struct eip93_descriptor *template = rctx->cdesc;
++	struct scatterlist *sgsrc = rctx->sg_src;
++	struct scatterlist *sgdst = rctx->sg_dst;
++	unsigned int remainin = sg_dma_len(sgsrc);
++	unsigned int remainout = sg_dma_len(sgdst);
++	dma_addr_t saddr = sg_dma_address(sgsrc);
++	dma_addr_t daddr = sg_dma_address(sgdst);
++	dma_addr_t state_addr;
++	u32 src_addr, dst_addr, len, n;
++	bool nextin = false;
++	bool nextout = false;
++	int offsetout = 0;
++	unsigned int count = 0;
++
++	if (IS_ECB(rctx->flags))
++		rctx->sa_state_base = 0;
++	if (split < datalen) {
++		state_addr = rctx->sa_state_ctr_base;
++		n = split;
++	} else {
++		state_addr = rctx->sa_state_base;
++		n = datalen;
++	}
++
++	do {
++		if (nextin) {
++			sgsrc = sg_next(sgsrc);
++			remainin = sg_dma_len(sgsrc);
++			if (!remainin)
++				continue;
++			saddr = sg_dma_address(sgsrc);
++			offsetin = 0;
++			nextin = false;
++		}
++		if (nextout) {
++			sgdst = sg_next(sgdst);
++			remainout = sg_dma_len(sgdst);
++			if (!remainout)
++				continue;
++			daddr = sg_dma_address(sgdst);
++			offsetout = 0;
++			nextout = false;
++		}
++		src_addr = saddr + offsetin;
++		dst_addr = daddr + offsetout;
++
++		if (remainin == remainout) {
++			len = remainin;
++			if (len > n) {
++				len = n;
++				remainin -= n;
++				remainout -= n;
++				offsetin += n;
++				offsetout += n;
++			} else {
++				nextin = true;
++				nextout = true;
++			}
++		} else if (remainin < remainout) {
++			len = remainin;
++			if (len > n) {
++				len = n;
++				remainin -= n;
++				remainout -= n;
++				offsetin += n;
++				offsetout += n;
++			} else {
++				offsetout += len;
++				remainout -= len;
++				nextin = true;
++			}
++		} else {
++			len = remainout;
++			if (len > n) {
++				len = n;
++				remainin -= n;
++				remainout -= n;
++				offsetin += n;
++				offsetout += n;
++			} else {
++				offsetin += len;
++				remainin -= len;
++				nextout = true;
++			}
++		}
++		n -= len;
++
++		if (descs) {
++			struct eip93_descriptor *desc = &descs[count];
++
++			*desc = *template;
++			desc->src_addr = src_addr;
++			desc->dst_addr = dst_addr;
++			desc->state_addr = state_addr;
++			desc->pe_length_word =
++				FIELD_PREP(EIP93_PE_LENGTH_HOST_PE_READY,
++					   EIP93_PE_LENGTH_HOST_READY) |
++				FIELD_PREP(EIP93_PE_LENGTH_LENGTH, len);
++			if (n == 0)
++				desc->user_id |=
++					FIELD_PREP(EIP93_PE_USER_ID_DESC_FLAGS,
++						   EIP93_DESC_LAST);
++		}
++		if (count == INT_MAX)
++			return -E2BIG;
++		count++;
++
++		if (n == 0) {
++			n = datalen - split;
++			split = datalen;
++			state_addr = rctx->sa_state_base;
++		}
++	} while (n);
++
++	return count;
++}
++
++static int eip93_scatter_combine(struct eip93_device *eip93,
++				 struct eip93_cipher_reqctx *rctx,
++				 u32 datalen, u32 split, int offsetin,
++				 gfp_t gfp, bool may_sleep)
++{
++	struct eip93_descriptor *descs;
++	unsigned int total, submitted = 0;
++	int ret;
++
++	ret = eip93_scatter_walk(rctx, datalen, split, offsetin, NULL);
++	if (ret < 0)
++		return ret;
++	total = ret;
++	if (!may_sleep && total > EIP93_RING_NUM - 1)
++		return -EBUSY;
++
++	descs = kcalloc(total, sizeof(*descs), gfp);
++	if (!descs)
++		return -ENOMEM;
++
++	ret = eip93_scatter_walk(rctx, datalen, split, offsetin, descs);
++	if (ret < 0 || ret != total) {
++		ret = ret < 0 ? ret : -EINVAL;
++		goto out;
++	}
++
++	if (!may_sleep) {
++		unsigned int available, remaining;
++
++		scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock) {
++			ret = eip93_put_descriptors(eip93, descs, total,
++						    &available);
++			if (!ret) {
++				remaining = total;
++				while (remaining) {
++					unsigned int count =
++						min_t(unsigned int, remaining,
++						      FIELD_MAX(EIP93_PE_CD_COUNT_INCR));
++
++					writel(FIELD_PREP(EIP93_PE_CD_COUNT_INCR,
++							  count),
++					       eip93->base + EIP93_REG_PE_CD_COUNT);
++					remaining -= count;
++				}
++			}
++		}
++		if (ret == -ENOSPC)
++			ret = -EBUSY;
++		goto out;
++	}
++
++	while (submitted < total) {
++		unsigned int count = min_t(unsigned int, total - submitted,
++					     FIELD_MAX(EIP93_PE_CD_COUNT_INCR));
++		unsigned int available;
++
++		for (;;) {
++			scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock) {
++				ret = eip93_put_descriptors(eip93,
++							    &descs[submitted],
++							    count, &available);
++				if (ret == -ENOSPC && available) {
++					count = available;
++					ret = eip93_put_descriptors(eip93,
++								    &descs[submitted],
++								    count, &available);
++				}
++				if (!ret)
++					writel(FIELD_PREP(EIP93_PE_CD_COUNT_INCR,
++							  count),
++					       eip93->base + EIP93_REG_PE_CD_COUNT);
++			}
++			if (ret != -ENOSPC)
++				break;
++			usleep_range(EIP93_RING_BUSY_DELAY,
++				     EIP93_RING_BUSY_DELAY * 2);
++		}
++		if (ret)
++			goto out;
++		submitted += count;
++	}
++
++	ret = -EINPROGRESS;
++out:
++	kfree(descs);
++	return ret;
++}
 @@ -523,7 +616,10 @@ int eip93_send_req(struct crypto_async_request *async,
  	u32 split = datalen;
  	u32 start, end, ctr, blocks;
@@ -304,7 +634,8 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  		goto free_sg_dma;
  	}
  
--	return eip93_scatter_combine(eip93, rctx, datalen, split, offsetin);
+-	return eip93_scatter_combine(eip93, rctx, datalen, split, offsetin, gfp,
+					  async->flags & CRYPTO_TFM_REQ_MAY_SLEEP);
 +	err = eip93_scatter_combine(eip93, rctx, datalen, split, offsetin);
 +	if (err == -EINPROGRESS)
 +		return err;
