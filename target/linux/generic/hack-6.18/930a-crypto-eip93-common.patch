@@ -476,6 +476,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 +{
 +	struct eip93_descriptor *descs;
 +	unsigned int total, submitted = 0;
++	bool committed = false;
 +	int ret;
 +
 +	ret = eip93_scatter_walk(rctx, datalen, split, offsetin, NULL);
@@ -536,13 +537,20 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 +								    &descs[submitted],
 +								    count, &available);
 +				}
-+				if (!ret)
++				if (!ret) {
 +					writel(FIELD_PREP(EIP93_PE_CD_COUNT_INCR,
 +							  count),
 +					       eip93->base + EIP93_REG_PE_CD_COUNT);
++					committed = true;
++				}
 +			}
-+			if (ret != -ENOSPC)
-+				break;
++			/* A published prefix must never reach eip93_send_req() cleanup. */
++			if (ret != -ENOSPC) {
++				if (WARN_ON_ONCE(committed))
++					ret = -ENOSPC;
++				else
++					break;
++			}
 +			usleep_range(EIP93_RING_BUSY_DELAY,
 +				     EIP93_RING_BUSY_DELAY * 2);
 +		}
