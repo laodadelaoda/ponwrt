@@ -630,13 +630,13 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  	}
  
  	if (src != dst &&
-@@ -616,21 +721,32 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -616,21 +721,33 @@ int eip93_send_req(struct crypto_async_request *async,
  		goto free_sg_dma;
  	}
  
--	return eip93_scatter_combine(eip93, rctx, datalen, split, offsetin, gfp,
-					  async->flags & CRYPTO_TFM_REQ_MAY_SLEEP);
-+	err = eip93_scatter_combine(eip93, rctx, datalen, split, offsetin);
+-	return eip93_scatter_combine(eip93, rctx, datalen, split, offsetin);
++	err = eip93_scatter_combine(eip93, rctx, datalen, split, offsetin, gfp,
++					  async->flags & CRYPTO_TFM_REQ_MAY_SLEEP);
 +	if (err == -EINPROGRESS)
 +		return err;
 +	if (src != dst)
