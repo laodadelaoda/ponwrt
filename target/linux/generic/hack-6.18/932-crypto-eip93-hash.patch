@@ -701,8 +701,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 -	dma_unmap_single(eip93->dev, rctx->sa_record_base,
 -			 sizeof(*sa_record), DMA_TO_DEVICE);
 +	/* Allocate a reusable batch before reserving the completion ID. */
-+	descs = kcalloc(min_t(unsigned int, stage.nblocks + (final ? 1 : 0),
-+			      FIELD_MAX(EIP93_PE_CD_COUNT_INCR)), sizeof(*descs),
++	descs = kcalloc(stage.nblocks + (final ? 1 : 0), sizeof(*descs),
 +					(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC);
 +	if (!descs) {
 +		ret = -ENOMEM;
