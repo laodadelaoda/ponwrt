@@ -1,5 +1,5 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a4fc0f626 100644
+index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f01034e9a1f78 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 @@ -26,6 +26,12 @@ void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
