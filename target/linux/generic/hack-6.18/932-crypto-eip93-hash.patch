@@ -447,7 +447,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 +					list_entry(batch_pos, struct mkt_hash_block, list);
 +				bool last = submitted + i + 1 == total;
 +
-+				eip93_hash_build_desc(&descs[i], rctx,
++				eip93_hash_build_desc(&descs[submitted + i], rctx,
 +						      rctx->sa_record_base,
 +						      block->data_dma, SHA256_BLOCK_SIZE,
 +						      last, false, crypto_async_idr);
@@ -459,7 +459,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 +				if (rctx->sa_record_hmac_mapped)
 +					sa_addr = rctx->sa_record_hmac_base;
 +
-+				eip93_hash_build_desc(&descs[i], rctx, sa_addr,
++				eip93_hash_build_desc(&descs[submitted + i], rctx, sa_addr,
 +						      rctx->data_dma, stage->data_used,
 +						      true, final, crypto_async_idr);
 +			}
@@ -473,7 +473,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 -		return ret;
 +		for (;;) {
 +			scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock) {
-+				ret = eip93_put_descriptors(eip93, descs, count,
++				ret = eip93_put_descriptors(eip93, &descs[submitted], count,
 +							    &available);
 +				/*
 +				 * Small requests are one transaction.  Larger requests
@@ -482,7 +482,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 +				if (ret == -ENOSPC && available &&
 +				    total > EIP93_RING_NUM - 1) {
 +					count = available;
-+					ret = eip93_put_descriptors(eip93, descs, count,
++					ret = eip93_put_descriptors(eip93, &descs[submitted], count,
 +								    &available);
 +				}
 +				if (!ret) {
