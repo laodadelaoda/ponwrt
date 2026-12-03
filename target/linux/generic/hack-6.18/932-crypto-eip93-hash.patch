@@ -273,7 +273,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  	 */
 -	while (to_consume > max_read) {
 +	if (to_consume && !max_read) {
- 		block = kzalloc(sizeof(*block), GFP_ATOMIC);
+ 		block = kzalloc(sizeof(*block), gfp);
 -		if (!block) {
 -			ret = -ENOMEM;
 -			goto free_blocks;
