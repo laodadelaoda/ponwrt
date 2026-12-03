@@ -15,7 +15,7 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a
  
  	skcipher_request_complete(req, err);
  }
-@@ -39,11 +45,14 @@ static int eip93_skcipher_send_req(struct crypto_async_request *async)
+@@ -39,11 +45,15 @@ static int eip93_skcipher_send_req(struct crypto_async_request *async)
  -	err = check_valid_request(rctx);
 +	err = check_valid_request(rctx,
 		(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC);
@@ -34,7 +34,7 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a
  }
  
  /* Crypto skcipher API functions */
-@@ -72,8 +81,6 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
+@@ -72,8 +82,6 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
  
@@ -43,7 +43,7 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a
  	kfree(ctx->sa_record);
  }
  
-@@ -153,11 +160,20 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
+@@ -153,11 +161,20 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
  				crypto_skcipher_blocksize(skcipher)))
  			return -EINVAL;
  
@@ -69,7 +69,7 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a
  
  	rctx->assoclen = 0;
  	rctx->textsize = req->cryptlen;
-@@ -167,9 +183,15 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
+@@ -167,9 +184,15 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
  	rctx->ivsize = crypto_skcipher_ivsize(skcipher);
  	rctx->blksize = ctx->blksize;
  	rctx->desc_flags = EIP93_DESC_SKCIPHER;
@@ -87,7 +87,7 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..bdc4dd6ac600dfe1b0604235912e0e0a
  }
  
  static int eip93_skcipher_encrypt(struct skcipher_request *req)
-@@ -186,13 +208,10 @@ static int eip93_skcipher_encrypt(struct skcipher_request *req)
+@@ -186,13 +209,10 @@ static int eip93_skcipher_encrypt(struct skcipher_request *req)
  
  static int eip93_skcipher_decrypt(struct skcipher_request *req)
  {
