@@ -586,7 +586,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  		case EIP93_HASH_SHA256:
  			memcpy(req->result, sha256_zero_message_hash,
  			       SHA256_DIGEST_SIZE);
-@@ -464,109 +562,199 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
+@@ -464,109 +562,198 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
  			memcpy(req->result, md5_zero_message_hash,
  			       MD5_DIGEST_SIZE);
  			break;
