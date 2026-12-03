@@ -204,7 +204,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 -static int eip93_hash_init(struct ahash_request *req)
 +static int eip93_hash_stage_update(struct ahash_request *req,
 +				   struct eip93_hash_stage *stage,
-+				   bool consume)
++				   bool consume, gfp_t gfp)
  {
  	struct eip93_hash_reqctx *rctx = ahash_request_ctx_dma(req);
  	struct crypto_ahash *ahash = crypto_ahash_reqtfm(req);
@@ -274,7 +274,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
  	 */
 -	while (to_consume > max_read) {
 +	if (to_consume && !max_read) {
- 		block = kzalloc(sizeof(*block), GFP_ATOMIC);
+ 		block = kzalloc(sizeof(*block), gfp);
 -		if (!block) {
 -			ret = -ENOMEM;
 -			goto free_blocks;
@@ -293,7 +293,7 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 -					  block->data + offset,
 -					  max_read, consumed);
 +	while (to_consume > max_read) {
-+		block = kzalloc(sizeof(*block), GFP_ATOMIC);
++		block = kzalloc(sizeof(*block), gfp);
 +		if (!block)
 +			goto err_nomem;
  
@@ -576,7 +576,9 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 +	    rctx->data_mapped)
 +		return -EBUSY;
 +
-+	ret = eip93_hash_stage_update(req, &stage, consume);
++	ret = eip93_hash_stage_update(req, &stage, consume,
++				      (req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ?
++				      GFP_KERNEL : GFP_ATOMIC);
 +	if (ret)
 +		return ret;
 +
@@ -702,7 +704,9 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..f19f3b138e933ec66d5cf868aaceb404
 -			 sizeof(*sa_record), DMA_TO_DEVICE);
 +	/* Allocate a reusable batch before reserving the completion ID. */
 +	descs = kcalloc(min_t(unsigned int, stage.nblocks + (final ? 1 : 0),
-+			      FIELD_MAX(EIP93_PE_CD_COUNT_INCR)), sizeof(*descs), GFP_ATOMIC);
++			      FIELD_MAX(EIP93_PE_CD_COUNT_INCR)), sizeof(*descs),
++					(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ?
++					GFP_KERNEL : GFP_ATOMIC);
 +	if (!descs) {
 +		ret = -ENOMEM;
 +		goto rollback;
