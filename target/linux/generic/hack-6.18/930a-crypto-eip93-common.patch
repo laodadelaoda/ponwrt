@@ -231,11 +231,22 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
  	u32 iv[AES_BLOCK_SIZE / sizeof(u32)];
 -	int crypto_async_idr;
 +	int crypto_async_idr = -1;
++	gfp_t gfp = (async->flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC;
 +	bool sa_state_ctr_mapped = false;
 +	bool sa_state_mapped = false;
  
  	rctx->sa_state_ctr = NULL;
  	rctx->sa_state = NULL;
+@@ -545,1 +641,1 @@ int eip93_send_req(struct crypto_async_request *async,
+-	rctx->sa_state = kzalloc(sizeof(*rctx->sa_state), GFP_KERNEL);
++	rctx->sa_state = kzalloc(sizeof(*rctx->sa_state), gfp);
+
+@@ -571,2 +668,2 @@ int eip93_send_req(struct crypto_async_request *async,
+-		rctx->sa_state_ctr = kzalloc(sizeof(*rctx->sa_state_ctr),
+-							     GFP_KERNEL);
++			rctx->sa_state_ctr = kzalloc(sizeof(*rctx->sa_state_ctr),
++							     gfp);
+
 @@ -573,20 +668,26 @@ int eip93_send_req(struct crypto_async_request *async,
  
  			rctx->sa_state_ctr_base = dma_map_single(eip93->dev, rctx->sa_state_ctr,
