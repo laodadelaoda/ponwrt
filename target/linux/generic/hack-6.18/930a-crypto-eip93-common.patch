@@ -232,9 +232,9 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 +		err = -ENOMEM;
  		goto free_sa_state_ctr_dma;
 +	}
++	sa_state_mapped = true;
  
  skip_iv:
-+	sa_state_mapped = true;
  
  	cdesc.pe_ctrl_stat_word = FIELD_PREP(EIP93_PE_CTRL_PE_READY_DES_TRING_OWN,
  					     EIP93_PE_CTRL_HOST_READY);
