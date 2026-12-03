@@ -13,7 +13,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/in
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-main.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
-@@ -418,13 +418,21 @@ static void eip93_cleanup(struct eip93_device *eip93)
+@@ -419,13 +419,21 @@ static void eip93_cleanup(struct eip93_device *eip93)
  {
 -	tasklet_kill(&eip93->ring->done_task);
 -
@@ -34,16 +34,16 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 +	eip93_irq_clear(eip93, EIP93_INT_ALL);
 +
  	writel(0, eip93->base + EIP93_REG_PE_CLOCK_CTRL);
-
+ 
  	eip93_desc_free(eip93);
-
+ 
  	idr_destroy(&eip93->ring->crypto_async_idr);
  }
 @@ -454,11 +462,5 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  	eip93->irq = platform_get_irq(pdev, 0);
  	if (eip93->irq < 0)
  		return eip93->irq;
-
+ 
 -	ret = devm_request_threaded_irq(eip93->dev, eip93->irq, eip93_irq_handler,
 -					NULL, IRQF_ONESHOT,
 -					dev_name(eip93->dev), eip93);
@@ -55,7 +55,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
  		return -ENOMEM;
 @@ -482,6 +484,15 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  	eip93_initialize(eip93, algo_flags);
-
+ 
 +	/* All software state and hardware interrupt masks are now initialized. */
 +	ret = request_irq(eip93->irq, eip93_irq_handler, 0,
 +			  dev_name(eip93->dev), eip93);
@@ -67,5 +67,5 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 +
  	/* Init finished, enable RDR interrupt */
  	eip93_irq_enable(eip93, EIP93_INT_RDR_THRESH);
-
+ 
  	ret = eip93_register_algs(eip93, algo_flags);
