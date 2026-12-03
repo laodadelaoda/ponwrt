@@ -94,8 +94,6 @@ jobs:
             target/linux/generic/hack-6.18/933-crypto-eip93-hash-h.patch
             target/linux/generic/hack-6.18/935-crypto-eip93-main.patch
             target/linux/generic/hack-6.18/935a-crypto-eip93-main-h.patch
-            target/linux/generic/hack-6.18/943-crypto-eip93-irq-lifecycle.patch
-            target/linux/generic/hack-6.18/944-crypto-eip93-irq-lifecycle-main.patch
           )
 
           test ! -e target/linux/generic/hack-6.18/926-crypto-eip93-use-AES-fallback-for-small-requests.patch
