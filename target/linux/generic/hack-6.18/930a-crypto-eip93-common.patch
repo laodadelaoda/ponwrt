@@ -491,8 +491,10 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..d88e75034c8d4268ac19641174c099e0
 +		return -ENOMEM;
 +
 +	ret = eip93_scatter_walk(rctx, datalen, split, offsetin, descs);
-+	if (ret < 0 || ret != total) {
-+		ret = ret < 0 ? ret : -EINVAL;
++	if (ret < 0)
++		goto out;
++	if ((unsigned int)ret != total) {
++		ret = -EINVAL;
 +		goto out;
 +	}
 +
