@@ -1,8 +1,8 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..841706899058c572a4242f4825f50657fcaad849 100644
+index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..6d4c5d519fabd98df73d545e6672cf0bdf2203f7 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,8 @@
  #define _EIP93_CIPHER_H_
  
  #include "eip93-main.h"
