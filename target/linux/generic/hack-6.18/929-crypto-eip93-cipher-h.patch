@@ -6,6 +6,7 @@ index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..841706899058c572a4242f4825f50657
  #define _EIP93_CIPHER_H_
  
  #include "eip93-main.h"
++#include <linux/gfp_types.h>
 +#include "eip93-regs.h"
  
  struct eip93_crypto_ctx {
@@ -34,7 +35,8 @@ index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..841706899058c572a4242f4825f50657
  	struct eip93_descriptor		*cdesc;
 @@ -46,6 +46,10 @@ struct eip93_cipher_reqctx {
  
- int check_valid_request(struct eip93_cipher_reqctx *rctx);
+-int check_valid_request(struct eip93_cipher_reqctx *rctx);
++int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp);
  
 +void eip93_cleanup_sg_copies(struct eip93_cipher_reqctx *rctx,
 +			     struct scatterlist *reqsrc,
