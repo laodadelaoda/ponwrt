@@ -1,0 +1,63 @@
+name: Full Nokia XG-040G-MD
+run-name: Full Nokia XG-040G-MD (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-nokia-xg-040g-md-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Full firmware build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Free build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get clean
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build p7zip-full patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
+
+      - name: Install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure Nokia XG-040G-MD UBI
+        run: |
+          cp configs/nokia_xg-040g-md-ubi.config .config
+          make defconfig
+          grep -E '^(CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi|CONFIG_RANDOMIZE_BASE|CONFIG_CRYPTO_DEV_EIP93|CONFIG_PACKAGE_kmod-crypto-hw-eip93|CONFIG_PACKAGE_luci-app-iptv)=' .config
+
+      - name: Build firmware
+        run: make -j"$(nproc)" V=s
+
+      - name: Upload firmware and bootloader artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nokia-xg-040g-md-ubi-full
+          path: bin/targets/airoha/an7581/
+          if-no-files-found: error
+          retention-days: 14
