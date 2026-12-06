@@ -311,10 +311,11 @@ proto_pppoe_setup() {
 	json_get_var padi_attempts padi_attempts
 	json_get_var padi_timeout padi_timeout
 
-#By 蝈蝈：并发拨号同步的前期准备
+# Optional concurrent PPPoE dial synchronization.
 	syncppp_option=""
-	[ "$(uci get syncdial.config.enabled)" -eq "1" ] && {
-		ppp_if_cnt=$(uci show network | grep -c "\.proto=\'pppoe\'$")
+	syncdial_enabled="$(uci -q get syncdial.config.enabled 2>/dev/null)"
+	[ "$syncdial_enabled" = "1" ] && {
+		ppp_if_cnt=$(uci show network | grep -c "\\.proto=\\'pppoe\\'$")
 		syncppp_option="syncppp $ppp_if_cnt"
 		shellsync $ppp_if_cnt 10
 	}
