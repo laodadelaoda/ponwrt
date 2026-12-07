@@ -53,13 +53,40 @@ jobs:
           grep -q '^CONFIG_PACKAGE_kmod-crypto-hw-eip93=m' .config
           grep -q '^CONFIG_PACKAGE_luci-app-iptv=y' .config
           grep -q '^CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
+          grep -q '^CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y' .config
           grep -q '^CONFIG_CRYPTO_DEV_EIP93=m' target/linux/airoha/an7581/config-6.18
           grep -q '^CONFIG_RANDOMIZE_BASE=y' target/linux/airoha/an7581/config-6.18
           grep -q -- '--enable RNG_AIROHA' package/boot/uboot-airoha/Makefile
-          echo 'Nokia target, EIP93, IPTV and KASLR source configuration verified.'
+          echo 'Nokia target, EIP93, IPTV, IPTV bridge policy and KASLR source configuration verified.'
 
       - name: Build firmware
         run: make -j"$(nproc)" V=s
+
+      - name: Verify IPTV bridge policy package integration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          grep -q '^CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y$' .config
+
+          apk="$(find bin/packages -type f -name 'ponwrt-iptv-bridge-policy*.apk' -print -quit)"
+          test -n "$apk"
+          echo "Verified package APK: $apk"
+
+          manifest="$(find bin/targets/airoha/an7581 -maxdepth 1 -type f -name '*.manifest' -print -quit)"
+          test -n "$manifest"
+          grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
+          echo "Verified firmware manifest entry: $manifest"
+
+          installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
+          test -n "$installed_script"
+          test -x "$installed_script"
+          sh -n "$installed_script"
+          grep -Fq '[ "$ACTION" = "ifup" ] || exit 0' "$installed_script"
+          grep -Fq '[ "$INTERFACE" = "luci_iptv" ] || exit 0' "$installed_script"
+          grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
+          grep -Fq 'applied ct-iptv-mc learning=off flood=off' "$installed_script"
+          echo "Verified installed hotplug script and luci_iptv ifup handler: $installed_script"
 
       - name: Upload firmware and bootloader artifacts
         uses: actions/upload-artifact@v4
