@@ -61,6 +61,34 @@ jobs:
       - name: Build firmware
         run: make -j"$(nproc)" V=s
 
+      - name: Verify IPTV bridge policy package integration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          grep -q '^CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y        uses: actions/upload-artifact@v4
+        with:
+          name: nokia-xg-040g-md-ubi-full
+          path: bin/targets/airoha/an7581/
+          if-no-files-found: error
+          retention-days: 14
+ .config
+
+          apk="$(find bin/packages -type f -name 'ponwrt-iptv-bridge-policy*.apk' -print -quit)"
+          test -n "$apk"
+          echo "Verified package APK: $apk"
+
+          manifest="$(find bin/targets/airoha/an7581 -maxdepth 1 -type f -name '*.manifest' -print -quit)"
+          test -n "$manifest"
+          grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
+          echo "Verified firmware manifest entry: $manifest"
+
+          installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
+          test -n "$installed_script"
+          test -x "$installed_script"
+          grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
+          echo "Verified installed hotplug script: $installed_script"
+
       - name: Upload firmware and bootloader artifacts
         uses: actions/upload-artifact@v4
         with:
