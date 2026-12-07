@@ -81,8 +81,12 @@ jobs:
           installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
           test -n "$installed_script"
           test -x "$installed_script"
+          sh -n "$installed_script"
+          grep -Fq '[ "$ACTION" = "ifup" ] || exit 0' "$installed_script"
+          grep -Fq '[ "$INTERFACE" = "luci_iptv" ] || exit 0' "$installed_script"
           grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
-          echo "Verified installed hotplug script: $installed_script"
+          grep -Fq 'applied ct-iptv-mc learning=off flood=off' "$installed_script"
+          echo "Verified installed hotplug script and luci_iptv ifup handler: $installed_script"
 
       - name: Upload firmware and bootloader artifacts
         uses: actions/upload-artifact@v4
