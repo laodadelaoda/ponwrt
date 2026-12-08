@@ -377,7 +377,8 @@ endef
 define Device/nokia_xg-040g-md-ubi
   $(call Device/nokia_xg-040g-md-common)
   DEVICE_VARIANT := (UBI)
-  DEVICE_PACKAGES += kmod-crypto-hw-eip93
+  DEVICE_PACKAGES += kmod-crypto-hw-eip93 \
+    kmod-ipsec4 kmod-ipsec6
   ARTIFACT/preloader.bin := an7581-preloader nokia_xg-040g-md
   ARTIFACT/bl31-uboot.fip := an7581-bl31-uboot nokia_xg-040g-md
   ARTIFACTS := preloader.bin bl31-uboot.fip
