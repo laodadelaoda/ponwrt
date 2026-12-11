@@ -16,7 +16,6 @@ Signed-off-by: Herbert Xu <herbert@gondor.apana.org.au>
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/inside-secure/eip93/eip93-aead.c
-
 --- a/drivers/crypto/inside-secure/eip93/eip93-aead.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-aead.c
 @@ -92,7 +92,6 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
