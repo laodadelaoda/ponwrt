@@ -21,11 +21,9 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  	skcipher_request_complete(req, err);
  }
  
-+static void eip93_skcipher_fallback_complete(struct crypto_async_request *async,
-+					     int err)
++static void eip93_skcipher_fallback_complete(void *data, int err)
 +{
-+	struct skcipher_request *fallback_req = skcipher_request_cast(async);
-+	struct skcipher_request *req = fallback_req->base.data;
++	struct skcipher_request *req = data;
 +
 +	if (req && req->base.complete)
 +		req->base.complete(&req->base, err);
