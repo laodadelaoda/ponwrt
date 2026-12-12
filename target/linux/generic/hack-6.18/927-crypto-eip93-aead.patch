@@ -70,10 +70,10 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +						       0, CRYPTO_ALG_ASYNC);
 +		if (IS_ERR(ctx->fallback_aead))
 +			ctx->fallback_aead = NULL;
-+		if (ctx->fallback_aead)
-+			crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
-+				sizeof(struct eip93_cipher_reqctx) +
-+				crypto_aead_reqsize(ctx->fallback_aead));
++		crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
++			sizeof(struct eip93_cipher_reqctx) +
++			(ctx->fallback_aead ?
++			 crypto_aead_reqsize(ctx->fallback_aead) : 0));
 +	}
  
  	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
