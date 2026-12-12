@@ -95,7 +95,8 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +		crypto_free_aead(ctx->fallback_aead);
  }
  
- static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,@@ -97,6 +134,7 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+@@ -97,6 +134,7 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  	u32 nonce = 0;
  	int ret;
  
