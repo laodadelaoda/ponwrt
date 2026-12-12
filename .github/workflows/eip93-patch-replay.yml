@@ -84,3 +84,4 @@ jobs:
 # Patch sequence is replayed against a checksum-verified kernel.org source archive.
 # The job stops at the first failing patch hunk.
 # Replay includes all current request-context migration changes.
+# Patch hunk boundaries are checked on pristine source, not a reused build tree.
