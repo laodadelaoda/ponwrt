@@ -722,4 +722,3 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..4b1b468ab8651a77cc9090d9ee644ff5
  				   crypto_req_done, &wait);
  
  	/* Hash the key if > SHA256_BLOCK_SIZE */
-
