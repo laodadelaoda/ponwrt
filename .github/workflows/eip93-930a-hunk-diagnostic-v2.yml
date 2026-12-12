@@ -1,0 +1,155 @@
+name: EIP93 930a Hunk Isolation Diagnostic
+run-name: 930a hunk isolation (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - diag/930a-hunk8-root-cause-v2
+    paths:
+      - '.github/workflows/eip93-930a-hunk-diagnostic-v2.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eip93-930a-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  isolate:
+    name: Isolate 930a hunk 8 on pristine Linux 6.18.60
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: cca798b73cbc6249dda7a7c057baaa4ff666dfd4
+      - name: Install patch tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git xz-utils
+      - name: Download and verify pristine Linux 6.18.60
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz -o /tmp/linux-6.18.60.tar.xz
+          echo "3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e  /tmp/linux-6.18.60.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/eip93-diag
+          tar -xf /tmp/linux-6.18.60.tar.xz -C /tmp/eip93-diag
+          cd /tmp/eip93-diag/linux-6.18.60
+          git init -q
+          git add drivers/crypto/inside-secure/eip93/eip93-common.c
+          git -c user.name="EIP93 diagnostic" -c user.email="actions@users.noreply.github.com" commit -qm "pristine Linux 6.18.60 baseline"
+          echo "SOURCE_ARCHIVE_SHA256=3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e"
+      - name: Apply first seven 930a hunks separately and check hunk eight
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATCH="$GITHUB_WORKSPACE/target/linux/generic/hack-6.18/930a-crypto-eip93-common.patch"
+          export SRC=/tmp/eip93-diag/linux-6.18.60
+          export OUT="$GITHUB_WORKSPACE/930a-hunk-diagnostic"
+          mkdir -p "$OUT/hunks" "$OUT/snapshots"
+          cd "$SRC"
+          sha256sum "$PATCH" | tee "$OUT/patch-sha256.txt"
+          git status --short > "$OUT/status-pristine.txt"
+          cp drivers/crypto/inside-secure/eip93/eip93-common.c "$OUT/snapshots/00-pristine.c"
+          python3 - <<'PY'
+          import os, pathlib
+          patch = pathlib.Path(os.environ["PATCH"]).read_text()
+          out = pathlib.Path(os.environ["OUT"])
+          lines = patch.splitlines(keepends=True)
+          first = next(i for i, line in enumerate(lines) if line.startswith("@@ "))
+          metadata = lines[:first]
+          starts = [i for i, line in enumerate(lines) if line.startswith("@@ ")]
+          for n, start in enumerate(starts):
+              end = starts[n + 1] if n + 1 < len(starts) else len(lines)
+              hunk = lines[start:end]
+              (out / "hunks" / f"{n+1:02d}.patch").write_text("".join(metadata + hunk))
+              print(f"HUNK_{n+1}={hunk[0].rstrip()}")
+          print(f"TOTAL_HUNKS={len(starts)}")
+          if len(starts) < 8:
+              raise SystemExit("Expected at least eight hunks in 930a")
+          PY
+          for n in 1 2 3 4 5 6 7; do
+            h=$(printf '%02d' "$n")
+            echo "===== HUNK $n: independent check =====" | tee -a "$OUT/replay.log"
+            if ! git apply --verbose --check "$OUT/hunks/$h.patch" 2>&1 | tee -a "$OUT/replay.log"; then
+              echo "HUNK_$n=CHECK_FAILED" | tee -a "$OUT/replay.log"
+              exit 1
+            fi
+            git apply --verbose "$OUT/hunks/$h.patch" 2>&1 | tee -a "$OUT/replay.log"
+            cp drivers/crypto/inside-secure/eip93/eip93-common.c "$OUT/snapshots/$h-after-hunk.c"
+            echo "HUNK_$n=APPLIED" | tee -a "$OUT/replay.log"
+          done
+          echo "===== FILE AFTER FIRST SEVEN HUNKS: relevant lines =====" | tee "$OUT/file-after-seven.txt"
+          nl -ba drivers/crypto/inside-secure/eip93/eip93-common.c | sed -n '330,530p' | tee -a "$OUT/file-after-seven.txt"
+          echo "===== DIFF AFTER FIRST SEVEN HUNKS =====" | tee "$OUT/diff-after-seven.txt"
+          git diff -- drivers/crypto/inside-secure/eip93/eip93-common.c | tee -a "$OUT/diff-after-seven.txt"
+          echo "===== HUNK 8 OLD-SIDE EXACT COMPARISON =====" | tee "$OUT/old-side-compare.txt"
+          python3 - <<'PY' | tee -a "$OUT/old-side-compare.txt"
+          import os, pathlib, difflib
+          patch=pathlib.Path(os.environ["PATCH"]).read_text().splitlines()
+          starts=[i for i,s in enumerate(patch) if s.startswith("@@ ")]
+          h=patch[starts[7]:(starts[8] if len(starts)>8 else len(patch))]
+          old=[s[1:] for s in h[1:] if s.startswith(" ") or s.startswith("-")]
+          p=pathlib.Path(os.environ["SRC"])/"drivers/crypto/inside-secure/eip93/eip93-common.c"
+          actual=p.read_text().splitlines()
+          old_text="\\n".join(old)
+          actual_text="\\n".join(actual)
+          print("HUNK8_OLD_LINES",len(old),"ACTUAL_LINES",len(actual))
+          positions=[i for i in range(len(actual)-len(old)+1) if actual[i:i+len(old)]==old]
+          print("EXACT_MATCH_START_LINES",[i+1 for i in positions])
+          matcher=difflib.SequenceMatcher(a=old,b=actual)
+          for tag,i1,i2,j1,j2 in matcher.get_opcodes():
+              if tag!="equal":
+                  print(f"FIRST_DIFF tag={tag} hunk_old_lines={i1+1}-{i2} actual_lines={j1+1}-{j2}")
+                  print("EXPECTED:")
+                  for x in old[max(0,i1-4):min(len(old),i2+4)]: print("-"+x)
+                  print("ACTUAL:")
+                  for x in actual[max(0,j1-4):min(len(actual),j2+4)]: print("+"+x)
+                  break
+          print("===== expected hunk old side near function =====")
+          for i,line in enumerate(old,1):
+              if "eip93_scatter_combine" in line or "Poor mans" in line:
+                  print(f"{i}: {line}")
+          PY
+          echo "===== HUNK 8 HEADER AND PATCH =====" | tee "$OUT/hunk8-check.txt"
+          sed -n '1,12p' "$OUT/hunks/08.patch" | tee -a "$OUT/hunk8-check.txt"
+          echo "===== HUNK 8 INDEPENDENT CHECK AFTER HUNKS 1-7 =====" | tee -a "$OUT/hunk8-check.txt"
+          set +e
+          git apply --verbose --check "$OUT/hunks/08.patch" > "$OUT/hunk8-apply-check.log" 2>&1
+          rc=$?
+          set -e
+          cat "$OUT/hunk8-apply-check.log" | tee -a "$OUT/hunk8-check.txt"
+          echo "HUNK8_CHECK_EXIT=$rc" | tee -a "$OUT/hunk8-check.txt"
+          echo "===== ACTUAL FILE AT EXPECTED AND FOUND LOCATIONS =====" | tee "$OUT/actual-file-location.txt"
+          python3 - <<'PY' | tee -a "$OUT/actual-file-location.txt"
+          import pathlib, os
+          p = pathlib.Path(os.environ["SRC"])/"drivers/crypto/inside-secure/eip93/eip93-common.c"
+          lines=p.read_text().splitlines()
+          for needle in ["static int eip93_scatter_combine(", "static int eip93_scatter_walk("]:
+              print(f"{needle!r}: lines={[i+1 for i,s in enumerate(lines) if needle in s]}")
+          for lo,hi in [(360,500),(450,540)]:
+              print(f"--- lines {lo}-{hi} ---")
+              for i in range(lo,min(hi,len(lines))+1):
+                  print(f"{i:4}: {lines[i-1]}")
+          PY
+          if [ "$rc" -eq 0 ]; then
+            echo "RESULT=HUNK8_CHECK_PASSED_AFTER_FIRST_SEVEN" | tee -a "$OUT/result.txt"
+            git apply --verbose "$OUT/hunks/08.patch" > "$OUT/hunk8-apply.log" 2>&1
+            cp drivers/crypto/inside-secure/eip93/eip93-common.c "$OUT/snapshots/08-after-hunk.c"
+            git diff -- drivers/crypto/inside-secure/eip93/eip93-common.c > "$OUT/diff-through-hunk8.txt"
+          else
+            echo "RESULT=HUNK8_CHECK_FAILED_AFTER_FIRST_SEVEN" | tee -a "$OUT/result.txt"
+            cp drivers/crypto/inside-secure/eip93/eip93-common.c "$OUT/snapshots/08-before-hunk.c"
+          fi
+          echo "Diagnostic complete; no patch file was modified." | tee -a "$OUT/result.txt"
+      - name: Upload diagnostic files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eip93-930a-hunk-isolation
+          path: 930a-hunk-diagnostic/
+          if-no-files-found: error
+          retention-days: 14
