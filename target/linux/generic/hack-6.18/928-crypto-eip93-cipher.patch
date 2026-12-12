@@ -1,13 +1,15 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-@@ -20,1 +20,5 @@
+@@ -20,183 +20,266 @@
 +/* Initial crossovers from public AN7581 E2 community measurements. */
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
 +#define EIP93_DES_CBC_SW_MAX_LEN 256
 +#define EIP93_3DES_CBC_SW_MAX_LEN 64
  void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
-@@ -24,12 +28,26 @@
+ {
+ 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(async->tfm);
+ 	struct eip93_device *eip93 = ctx->eip93;
  	struct skcipher_request *req = skcipher_request_cast(async);
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
@@ -35,7 +37,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  static int eip93_skcipher_send_req(struct crypto_async_request *async)
  {
  	struct skcipher_request *req = skcipher_request_cast(async);
-@@ -36,14 +54,18 @@
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
  	int err;
@@ -58,7 +59,8 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  /* Crypto skcipher API functions */
-@@ -52,41 +73,56 @@ static int eip93_skcipher_cra_init(struct crypto_tfm *tfm)
+ static int eip93_skcipher_cra_init(struct crypto_tfm *tfm)
+ {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
  	struct eip93_alg_template *tmpl = container_of(tfm->__crt_alg,
  				struct eip93_alg_template, alg.skcipher.base);
@@ -122,7 +124,31 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  	int ret;
 +	ctx->fallback_key_valid = false;
 +	ctx->fallback_max_len = 0;
-@@ -118,10 +155,30 @@
+ 
+ 	if (!key || !keylen)
+ 		return -EINVAL;
+ 
+ 	if (IS_RFC3686(flags)) {
+ 		if (len < CTR_RFC3686_NONCE_SIZE)
+ 			return -EINVAL;
+ 
+ 		keylen = len - CTR_RFC3686_NONCE_SIZE;
+ 		memcpy(&nonce, key + keylen, CTR_RFC3686_NONCE_SIZE);
+ 	}
+ 
+ 	if (flags & EIP93_ALG_DES) {
+ 		ctx->blksize = DES_BLOCK_SIZE;
+ 		ret = verify_skcipher_des_key(ctfm, key);
+ 		if (ret)
+ 			return ret;
+ 	}
+ 	if (flags & EIP93_ALG_3DES) {
+ 		ctx->blksize = DES3_EDE_BLOCK_SIZE;
+ 		ret = verify_skcipher_des3_key(ctfm, key);
+ 		if (ret)
+ 			return ret;
+ 	}
+ 
  	if (flags & EIP93_ALG_AES) {
  		struct crypto_aes_ctx aes;
  
@@ -153,7 +179,11 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +	}
  
  	eip93_set_sa_record(sa_record, keylen, flags);
-@@ -133,7 +190,7 @@
+ 
+ 	memcpy(sa_record->sa_key, key, keylen);
+ 	ctx->sa_nonce = nonce;
+ 	sa_record->sa_nonce = nonce;
+ 
  	return 0;
  }
  
@@ -163,7 +193,20 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
  	struct crypto_async_request *async = &req->base;
-@@ -154,9 +211,32 @@
+ 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
+ 	struct crypto_skcipher *skcipher = crypto_skcipher_reqtfm(req);
+ 	int ret;
+ 
+ 	if (!req->cryptlen)
+ 		return 0;
+ 
+ 	/*
+ 	 * ECB and CBC algorithms require message lengths to be
+ 	 * multiples of block size.
+ 	 */
+ 	if (IS_ECB(rctx->flags) || IS_CBC(rctx->flags))
+ 		if (!IS_ALIGNED(req->cryptlen,
+ 				crypto_skcipher_blocksize(skcipher)))
  			return -EINVAL;
  
 -	ctx->sa_record_base = dma_map_single(ctx->eip93->dev, ctx->sa_record,
@@ -201,7 +244,10 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +
  
  	rctx->assoclen = 0;
-@@ -167,9 +247,15 @@
+ 	rctx->textsize = req->cryptlen;
+ 	rctx->authsize = 0;
+ 	rctx->sg_src = req->src;
+ 	rctx->sg_dst = req->dst;
  	rctx->ivsize = crypto_skcipher_ivsize(skcipher);
  	rctx->blksize = ctx->blksize;
  	rctx->desc_flags = EIP93_DESC_SKCIPHER;
@@ -219,11 +265,12 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  static int eip93_skcipher_encrypt(struct skcipher_request *req)
-@@ -176,2 +262,2 @@ static int eip93_skcipher_encrypt(struct skcipher_request *req)
  {
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
-@@ -181,22 +267,19 @@
+ 	struct eip93_alg_template *tmpl = container_of(req->base.tfm->__crt_alg,
+ 				struct eip93_alg_template, alg.skcipher.base);
+ 
  	rctx->flags = tmpl->flags;
  	rctx->flags |= EIP93_ENCRYPT;
  
@@ -249,4 +296,3 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  /* Available algorithms in this module */
-
