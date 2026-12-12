@@ -120,6 +120,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +		ret = aes_check_keylen(keys.enckeylen);
  		if (ret)
  			return ret;
+ 
 @@ -152,8 +189,15 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  				ctx->authsize, sa_record->sa_i_digest,
  				sa_record->sa_o_digest, false);
