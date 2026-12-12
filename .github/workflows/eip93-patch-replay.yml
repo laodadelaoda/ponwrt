@@ -74,7 +74,7 @@ jobs:
           )
           for p in "${patches[@]}"; do
             echo "=== git apply --check: $p ==="
-            git apply --check "$patch_dir/$p"
+            git apply --verbose --check "$patch_dir/$p"
             echo "=== git apply: $p ==="
             git apply "$patch_dir/$p"
             git diff --check
