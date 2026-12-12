@@ -1,7 +1,7 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-@@ -9,6 +9,10 @@
+@@ -9,6 +9,11 @@
  #define _EIP93_CIPHER_H_
  
  #include "eip93-main.h"
@@ -13,7 +13,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  
  struct eip93_crypto_ctx {
  	struct eip93_device		*eip93;
-@@ -16,12 +20,15 @@
+@@ -16,12 +21,15 @@
  	struct sa_record		*sa_record;
  	u32				sa_nonce;
  	int				blksize;
@@ -32,7 +32,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  };
  
  struct eip93_cipher_reqctx {
-@@ -32,7 +39,9 @@
+@@ -32,7 +40,9 @@
  	unsigned int			textsize;
  	unsigned int			assoclen;
  	unsigned int			authsize;
@@ -42,7 +42,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  	struct sa_state			*sa_state;
  	dma_addr_t			sa_state_base;
  	struct eip93_descriptor		*cdesc;
-@@ -42,10 +51,18 @@
+@@ -42,10 +52,27 @@
  	int				dst_nents;
  	struct sa_state			*sa_state_ctr;
  	dma_addr_t			sa_state_ctr_base;
