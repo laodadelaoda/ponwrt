@@ -82,3 +82,4 @@ jobs:
           echo "PASS: all nine patches applied in order with zero rejects and zero whitespace errors."
 # Workflow validates patch application only; it does not compile firmware.
 # Patch sequence is replayed against a checksum-verified kernel.org source archive.
+# The job stops at the first failing patch hunk.
