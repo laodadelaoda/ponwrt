@@ -57,7 +57,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  }
  
  /* Crypto aead API functions */
-@@ -68,8 +79,23 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
+@@ -68,8 +79,24 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
  	ctx->type = tmpl->type;
@@ -70,20 +70,11 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +						       0, CRYPTO_ALG_ASYNC);
 +		if (IS_ERR(ctx->fallback_aead))
 +			ctx->fallback_aead = NULL;
-+		crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
-+			sizeof(struct eip93_cipher_reqctx) +
-+			(ctx->fallback_aead ?
-+			 crypto_aead_reqsize(ctx->fallback_aead) : 0));
 +	}
- 
- 	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
--	if (!ctx->sa_record)
--		return -ENOMEM;
-+	if (!ctx->sa_record) {
-+		if (ctx->fallback_aead)
-+			crypto_free_aead(ctx->fallback_aead);
-+		return -ENOMEM;
-+	}
++	crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
++		sizeof(struct eip93_cipher_reqctx) +
++		(ctx->fallback_aead ?
++		 crypto_aead_reqsize(ctx->fallback_aead) : 0));
 @@ -81,8 +91,8 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
