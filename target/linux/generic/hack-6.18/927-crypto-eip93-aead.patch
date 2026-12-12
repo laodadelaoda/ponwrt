@@ -139,7 +139,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  }
  
 @@ -170,3 +214,6 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
- 	 
+ 
 +	if (ctx->fallback_aead &&
 +	    crypto_aead_setauthsize(ctx->fallback_aead, authsize))
 +		ctx->fallback_aead_key_valid = false;
@@ -159,7 +159,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 -
 -	ctx->assoclen = req->assoclen;
 -}
--
  
 @@ -188,1 +224,1 @@ static int eip93_aead_crypt(struct aead_request *req)
 -	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
@@ -229,7 +228,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  
  	rctx->textsize = req->cryptlen;
  	rctx->blksize = ctx->blksize;
-@@ -205,12 +288,18 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -205,12 +289,18 @@ static int eip93_aead_crypt(struct aead_request *req)
  	rctx->sg_dst = req->dst;
  	rctx->ivsize = crypto_aead_ivsize(aead);
  	rctx->desc_flags = EIP93_DESC_AEAD;
@@ -250,10 +249,10 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  }
  
  static int eip93_aead_encrypt(struct aead_request *req)
-@@ -219,1 +308,1 @@ static int eip93_aead_encrypt(struct aead_request *req)
+@@ -219,1 +309,1 @@ static int eip93_aead_encrypt(struct aead_request *req)
 -	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = aead_request_ctx_dma(req);
-@@ -220,15 +309,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
+@@ -220,15 +310,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
  
  	rctx->flags = ctx->flags;
  	rctx->flags |= EIP93_ENCRYPT;
@@ -269,7 +268,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  
  	return eip93_aead_crypt(req);
  }
-@@ -238,21 +318,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
+@@ -238,21 +319,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
 -	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = aead_request_ctx_dma(req);
