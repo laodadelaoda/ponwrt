@@ -206,12 +206,21 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
 -int check_valid_request(struct eip93_cipher_reqctx *rctx)
 +int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp)
  {
-@@ -270,1 +365,1 @@
+@@ -268,12 +363,12 @@
+ 	copy_len = max(totlen_src, totlen_dst);
+ 	if (!src_align) {
 -		err = eip93_make_sg_copy(src, &rctx->sg_src, copy_len, true);
 +		err = eip93_make_sg_copy(src, &rctx->sg_src, copy_len, true, gfp);
-@@ -276,1 +371,1 @@
+ 		if (err)
+ 			return err;
+ 	}
+ 
+ 	if (!dst_align) {
 -		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false);
 +		err = eip93_make_sg_copy(dst, &rctx->sg_dst, copy_len, false, gfp);
+ 		if (err)
+ 			return err;
+ 	}
 @@ -380,130 +475,218 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
 -static int eip93_scatter_combine(struct eip93_device *eip93,
 -				 struct eip93_cipher_reqctx *rctx,
