@@ -101,13 +101,13 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
 +
 +	ctx->fallback_aead_key_valid = false;
 
-@@ -152,9 +160,16 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+@@ -152,8 +160,16 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  				ctx->authsize, sa_record->sa_i_digest,
  				sa_record->sa_o_digest, false);
  
 -	ctx->set_assoc = true;
 -
- +	if (!ret && ctx->fallback_aead) {
++	if (!ret && ctx->fallback_aead) {
 +		ret = crypto_aead_setkey(ctx->fallback_aead, key, len);
 +		if (!ret) {
 +			ctx->aead_fallback_max_len = IS_AES(ctx->flags) ?
@@ -120,8 +120,8 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
  	return ret;
  }
  
-@@ -171,19 +177,11 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
- +	if (ctx->fallback_aead) {
+@@ -171,18 +177,11 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
++	if (ctx->fallback_aead) {
 +		int ret = crypto_aead_setauthsize(ctx->fallback_aead, authsize);
 +		if (ret)
 +			return ret;
