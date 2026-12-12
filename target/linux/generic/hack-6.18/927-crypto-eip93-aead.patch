@@ -67,7 +67,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +	if (IS_CBC(ctx->flags) &&
 +	    (IS_AES(ctx->flags) || IS_DES(ctx->flags) || IS_3DES(ctx->flags))) {
 +		ctx->fallback_aead = crypto_alloc_aead(crypto_tfm_alg_name(tfm),
-+						       0, CRYPTO_ALG_NEED_FALLBACK);
++						       0, CRYPTO_ALG_ASYNC);
 +		if (IS_ERR(ctx->fallback_aead))
 +			return PTR_ERR(ctx->fallback_aead);
 +		crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
