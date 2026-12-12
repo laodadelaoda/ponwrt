@@ -58,7 +58,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  /* Crypto skcipher API functions */
-@@ -53,11 +75,21 @@
+@@ -53,40 +75,55 @@ static int eip93_skcipher_cra_init(struct crypto_tfm *tfm)
  	struct eip93_alg_template *tmpl = container_of(tfm->__crt_alg,
  				struct eip93_alg_template, alg.skcipher.base);
  
@@ -83,7 +83,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  	ctx->eip93 = tmpl->eip93;
  	ctx->type = tmpl->type;
  
-@@ -64,6 +96,9 @@
  	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
 -	if (!ctx->sa_record)
 -		return -ENOMEM;
@@ -95,7 +94,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  
  	return 0;
  }
-@@ -75,18 +110,20 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
 -	dma_unmap_single(ctx->eip93->dev, ctx->sa_record_base,
 -			 sizeof(*ctx->sa_record), DMA_TO_DEVICE);
  	kfree(ctx->sa_record);
