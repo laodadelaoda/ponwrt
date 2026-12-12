@@ -1,17 +1,17 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..6d4c5d519fabd98df73d545e6672cf0bdf2203f7 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-@@ -9,6 +9,8 @@
+@@ -9,6 +9,9 @@
  #define _EIP93_CIPHER_H_
  
  #include "eip93-main.h"
++#include <crypto/skcipher.h>
 +#include <linux/gfp_types.h>
 +#include "eip93-regs.h"
  
  struct eip93_crypto_ctx {
  	struct eip93_device		*eip93;
-@@ -16,11 +17,8 @@ struct eip93_crypto_ctx {
+@@ -16,12 +19,11 @@
  	struct sa_record		*sa_record;
  	u32				sa_nonce;
  	int				blksize;
@@ -21,9 +21,12 @@ index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..6d4c5d519fabd98df73d545e6672cf0b
 -	unsigned int			assoclen;
 -	bool				set_assoc;
  	enum eip93_alg_type		type;
++	struct crypto_skcipher		*fallback;
++	bool				fallback_key_valid;
  };
  
-@@ -32,7 +30,9 @@ struct eip93_cipher_reqctx {
+ struct eip93_cipher_reqctx {
+@@ -32,7 +34,9 @@
  	unsigned int			textsize;
  	unsigned int			assoclen;
  	unsigned int			authsize;
@@ -33,7 +36,12 @@ index 6e2545ebd8794040cc9588d5e7174f3cdd4396a6..6d4c5d519fabd98df73d545e6672cf0b
  	struct sa_state			*sa_state;
  	dma_addr_t			sa_state_base;
  	struct eip93_descriptor		*cdesc;
-@@ -46,6 +46,10 @@ struct eip93_cipher_reqctx {
+@@ -42,10 +46,15 @@
+ 	int				dst_nents;
+ 	struct sa_state			*sa_state_ctr;
+ 	dma_addr_t			sa_state_ctr_base;
++	struct skcipher_request		fallback_req;
+ };
  
 -int check_valid_request(struct eip93_cipher_reqctx *rctx);
 +int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp);
