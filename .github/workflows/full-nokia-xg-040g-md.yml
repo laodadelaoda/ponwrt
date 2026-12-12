@@ -107,7 +107,7 @@ jobs:
             cp "$src" "$dest/eip93-aead.c"
             echo "source[$i]=$src" >> "$diag/metadata.txt"
             sha256sum "$dest/eip93-aead.c" >> "$diag/metadata.txt"
-            rej="\${src}.rej"
+            rej="${src}.rej"
             if [[ -f "$rej" ]]; then
               cp "$rej" "$dest/eip93-aead.c.rej"
               echo "reject[$i]=$rej" >> "$diag/metadata.txt"
