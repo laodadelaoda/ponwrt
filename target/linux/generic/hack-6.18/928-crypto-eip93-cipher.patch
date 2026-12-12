@@ -1,12 +1,14 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-@@ -18,4 +18,7 @@
+@@ -18,4 +18,9 @@
  #include "eip93-des.h"
  #include "eip93-regs.h"
  
-+/* Initial crossover from the public AN7581 E2 AES-128-CBC benchmark. */
++/* Initial crossovers from public AN7581 E2 community measurements. */
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
++#define EIP93_DES_CBC_SW_MAX_LEN 256
++#define EIP93_3DES_CBC_SW_MAX_LEN 64
 +
  void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
 @@ -26,10 +26,26 @@
@@ -58,7 +60,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  /* Crypto skcipher API functions */
-@@ -53,11 +73,20 @@
+@@ -53,11 +73,21 @@
  	struct eip93_alg_template *tmpl = container_of(tfm->__crt_alg,
  				struct eip93_alg_template, alg.skcipher.base);
  
@@ -67,7 +69,8 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -
  	memset(ctx, 0, sizeof(*ctx));
  
-+	if (IS_CBC(tmpl->flags) && IS_AES(tmpl->flags)) {
++	if (IS_CBC(tmpl->flags) && (IS_AES(tmpl->flags) ||
++					    IS_DES(tmpl->flags) || IS_3DES(tmpl->flags))) {
 +		ctx->fallback = crypto_alloc_skcipher(crypto_tfm_alg_name(tfm),
 +						      0, CRYPTO_ALG_NEED_FALLBACK);
 +		if (IS_ERR(ctx->fallback))
@@ -106,7 +109,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
-@@ -118,10 +147,18 @@
+@@ -118,10 +147,30 @@
  	if (flags & EIP93_ALG_AES) {
  		struct crypto_aes_ctx aes;
  
@@ -116,13 +119,26 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  		if (ret)
  			return ret;
 +
-+		if (ctx->fallback && keylen == AES_KEYSIZE_128) {
+
+ 	}
++	if (ctx->fallback) {
++		if (flags & EIP93_ALG_AES) {
++			if (keylen == AES_KEYSIZE_128) {
++				ret = crypto_skcipher_setkey(ctx->fallback, key, keylen);
++				if (ret)
++					return ret;
++				ctx->fallback_max_len = EIP93_AES128_CBC_SW_MAX_LEN;
++				ctx->fallback_key_valid = true;
++			}
++		} else {
 +			ret = crypto_skcipher_setkey(ctx->fallback, key, keylen);
 +			if (ret)
 +				return ret;
++			ctx->fallback_max_len = (flags & EIP93_ALG_DES) ?
++				EIP93_DES_CBC_SW_MAX_LEN : EIP93_3DES_CBC_SW_MAX_LEN;
 +			ctx->fallback_key_valid = true;
 +		}
- 	}
++	}
  
  	eip93_set_sa_record(sa_record, keylen, flags);
 @@ -133,7 +170,7 @@
@@ -143,7 +159,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -	ret = dma_mapping_error(ctx->eip93->dev, ctx->sa_record_base);
 -	if (ret)
 -		return ret;
-+	if (ctx->fallback_key_valid && req->cryptlen <= EIP93_AES128_CBC_SW_MAX_LEN) {
++	if (ctx->fallback_key_valid && req->cryptlen <= ctx->fallback_max_len) {
 +		struct skcipher_request *fallback_req = &rctx->fallback_req;
  
 +		skcipher_request_set_tfm(fallback_req, ctx->fallback);
