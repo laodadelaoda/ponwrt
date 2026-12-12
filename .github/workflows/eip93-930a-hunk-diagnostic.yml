@@ -1,5 +1,5 @@
 name: EIP93 930a Hunk Isolation Diagnostic
-run-name: 930a hunk isolation (\${{ github.ref_name }})
+run-name: 930a hunk isolation (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eip93-930a-diagnostic-\${{ github.ref }}
+  group: eip93-930a-diagnostic-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +39,8 @@ jobs:
           tar -xf /tmp/linux-6.18.60.tar.xz -C /tmp/eip93-diag
           cd /tmp/eip93-diag/linux-6.18.60
           git init -q
+          git add drivers/crypto/inside-secure/eip93/eip93-common.c
+          git -c user.name="EIP93 diagnostic" -c user.email="actions@users.noreply.github.com" commit -qm "pristine Linux 6.18.60 baseline"
           echo "SOURCE_ARCHIVE_SHA256=3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e"
       - name: Apply first seven 930a hunks separately and check hunk eight
         shell: bash
