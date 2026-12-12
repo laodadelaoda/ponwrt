@@ -1,5 +1,5 @@
 name: EIP93 Linux 6.18.60 Patch Replay
-run-name: EIP93 patch replay (\${{ github.ref_name }})
+run-name: EIP93 patch replay (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eip93-patch-replay-\${{ github.ref }}
+  group: eip93-patch-replay-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -68,7 +68,7 @@ jobs:
             935-crypto-eip93-main.patch
             935a-crypto-eip93-main-h.patch
           )
-          for p in "\${patches[@]}"; do
+          for p in "${patches[@]}"; do
             echo "=== git apply --check: $p ==="
             git apply --check "$patch_dir/$p"
             echo "=== git apply: $p ==="
