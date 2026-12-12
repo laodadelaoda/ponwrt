@@ -221,7 +221,13 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
  		if (err)
  			return err;
  	}
-@@ -380,130 +475,218 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
+@@ -375,135 +470,223 @@
+ /*
+  * Poor mans Scatter/gather function:
+  * Create a Descriptor for every segment to avoid copying buffers.
+  * For performance better to wait for hardware to perform multiple DMA
+  */
+@@ static int eip93_scatter_combine(struct eip93_device *eip93,
 -static int eip93_scatter_combine(struct eip93_device *eip93,
 -				 struct eip93_cipher_reqctx *rctx,
 -				 u32 datalen, u32 split, int offsetin)
