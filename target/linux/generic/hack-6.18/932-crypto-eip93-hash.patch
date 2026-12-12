@@ -895,3 +895,24 @@ index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..a27482acfc1fc276a1691ec5f20362f5
  
  	memcpy(sa_state->state_byte_cnt, state->state_len, sizeof(u32) * 2);
  	memcpy(sa_state->state_i_digest, state->state_hash, SHA256_DIGEST_SIZE);
+
+@@ -648,3 +648,3 @@ struct eip93_alg_template eip93_alg_md5 = {
+ 				.cra_name = "md5",
+ 				.cra_driver_name = "md5-eip93",
+-				.cra_priority = 300,
++				.cra_priority = 50,
+@@ -678,3 +678,3 @@ struct eip93_alg_template eip93_alg_sha1 = {
+ 				.cra_name = "sha1",
+ 				.cra_driver_name = "sha1-eip93",
+-				.cra_priority = 300,
++				.cra_priority = 50,
+@@ -708,3 +708,3 @@ struct eip93_alg_template eip93_alg_sha224 = {
+ 				.cra_name = "sha224",
+ 				.cra_driver_name = "sha224-eip93",
+-				.cra_priority = 300,
++				.cra_priority = 50,
+@@ -738,3 +738,3 @@ struct eip93_alg_template eip93_alg_sha256 = {
+ 				.cra_name = "sha256",
+ 				.cra_driver_name = "sha256-eip93",
+-				.cra_priority = 300,
++				.cra_priority = 50,
