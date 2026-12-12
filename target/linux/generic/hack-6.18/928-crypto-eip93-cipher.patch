@@ -72,7 +72,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +	if (IS_CBC(tmpl->flags) && (IS_AES(tmpl->flags) ||
 +					    IS_DES(tmpl->flags) || IS_3DES(tmpl->flags))) {
 +		ctx->fallback = crypto_alloc_skcipher(crypto_tfm_alg_name(tfm),
-+						      0, CRYPTO_ALG_NEED_FALLBACK);
++						      0, CRYPTO_ALG_ASYNC);
 +		if (IS_ERR(ctx->fallback))
 +			return PTR_ERR(ctx->fallback);
 +	}
