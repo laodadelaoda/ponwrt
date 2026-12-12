@@ -11,7 +11,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  
  struct eip93_crypto_ctx {
  	struct eip93_device		*eip93;
-@@ -16,12 +19,11 @@
+@@ -16,12 +19,12 @@
  	struct sa_record		*sa_record;
  	u32				sa_nonce;
  	int				blksize;
@@ -23,6 +23,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  	enum eip93_alg_type		type;
 +	struct crypto_skcipher		*fallback;
 +	bool				fallback_key_valid;
++	unsigned int			fallback_max_len;
  };
  
  struct eip93_cipher_reqctx {
