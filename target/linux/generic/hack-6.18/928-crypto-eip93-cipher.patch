@@ -94,6 +94,11 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  
  	return 0;
  }
+ 
+ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
+ {
+ 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
+ 
 -	dma_unmap_single(ctx->eip93->dev, ctx->sa_record_base,
 -			 sizeof(*ctx->sa_record), DMA_TO_DEVICE);
  	kfree(ctx->sa_record);
