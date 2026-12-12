@@ -1,17 +1,18 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.h
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
-@@ -9,6 +9,9 @@
+@@ -9,6 +9,10 @@
  #define _EIP93_CIPHER_H_
  
  #include "eip93-main.h"
 +#include <crypto/skcipher.h>
++#include <crypto/aead.h>
 +#include <linux/gfp_types.h>
 +#include "eip93-regs.h"
  
  struct eip93_crypto_ctx {
  	struct eip93_device		*eip93;
-@@ -16,12 +19,12 @@
+@@ -16,12 +19,15 @@
  	struct sa_record		*sa_record;
  	u32				sa_nonce;
  	int				blksize;
@@ -24,6 +25,9 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
 +	struct crypto_skcipher		*fallback;
 +	bool				fallback_key_valid;
 +	unsigned int			fallback_max_len;
++	struct crypto_aead		*fallback_aead;
++	bool				fallback_aead_key_valid;
++	unsigned int			aead_fallback_max_len;
  };
  
  struct eip93_cipher_reqctx {
@@ -37,11 +41,12 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  	struct sa_state			*sa_state;
  	dma_addr_t			sa_state_base;
  	struct eip93_descriptor		*cdesc;
-@@ -42,10 +46,15 @@
+@@ -42,10 +46,16 @@
  	int				dst_nents;
  	struct sa_state			*sa_state_ctr;
  	dma_addr_t			sa_state_ctr_base;
 +	struct skcipher_request		fallback_req;
++	struct aead_request		fallback_aead_req;
  };
  
 -int check_valid_request(struct eip93_cipher_reqctx *rctx);
