@@ -36,7 +36,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  {
  	struct skcipher_request *req = skcipher_request_cast(async);
 @@ -36,14 +54,18 @@
- 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
+ 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
  	int err;
  
 -	err = check_valid_request(rctx);
@@ -61,7 +61,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  	struct eip93_alg_template *tmpl = container_of(tfm->__crt_alg,
  				struct eip93_alg_template, alg.skcipher.base);
  
--	crypto_skcipher_set_reqsize(__crypto_skcipher_cast(tfm),
+-	crypto_skcipher_set_reqsize_dma(__crypto_skcipher_cast(tfm),
 -				    sizeof(struct eip93_cipher_reqctx));
 -
  	memset(ctx, 0, sizeof(*ctx));
@@ -74,7 +74,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +			ctx->fallback = NULL;
 +	}
 +
-+	crypto_skcipher_set_reqsize(__crypto_skcipher_cast(tfm),
++	crypto_skcipher_set_reqsize_dma(__crypto_skcipher_cast(tfm),
 +				    sizeof(struct eip93_cipher_reqctx) +
 +				    (ctx->fallback ?
 +				     crypto_skcipher_reqsize(ctx->fallback) : 0));
@@ -149,7 +149,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -static int eip93_skcipher_crypt(struct skcipher_request *req)
 +static int eip93_skcipher_crypt(struct skcipher_request *req, bool encrypt)
  {
- 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
+ 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
  	struct crypto_async_request *async = &req->base;
 @@ -154,9 +211,32 @@
  			return -EINVAL;
@@ -218,7 +218,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  static int eip93_skcipher_decrypt(struct skcipher_request *req)
  {
 -	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
- 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
+ 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
  	struct eip93_alg_template *tmpl = container_of(req->base.tfm->__crt_alg,
  				struct eip93_alg_template, alg.skcipher.base);
  
