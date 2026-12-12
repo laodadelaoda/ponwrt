@@ -158,11 +158,13 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 -	ctx->assoclen = req->assoclen;
 -}
  
-@@ -186,3 +222,3 @@ static int eip93_aead_crypt(struct aead_request *req)
- 	struct crypto_async_request *async = &req->base;
- 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
+@@ -186,5 +222,5 @@
+ static int eip93_aead_crypt(struct aead_request *req)
+ {
 -	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = aead_request_ctx_dma(req);
+ 	struct crypto_async_request *async = &req->base;
+ 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
 @@ -191,11 +227,59 @@ static int eip93_aead_crypt(struct aead_request *req)
  	struct crypto_aead *aead = crypto_aead_reqtfm(req);
  	int ret;
