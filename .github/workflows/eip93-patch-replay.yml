@@ -1,0 +1,82 @@
+name: EIP93 Linux 6.18.60 Patch Replay
+run-name: EIP93 patch replay (\${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/eip93-927-aead-hunk-context
+    paths:
+      - '.github/workflows/eip93-patch-replay.yml'
+      - 'target/linux/generic/hack-6.18/927-crypto-eip93-aead.patch'
+      - 'target/linux/generic/hack-6.18/928-crypto-eip93-cipher.patch'
+      - 'target/linux/generic/hack-6.18/929-crypto-eip93-cipher-h.patch'
+      - 'target/linux/generic/hack-6.18/930a-crypto-eip93-common.patch'
+      - 'target/linux/generic/hack-6.18/931-crypto-eip93-common-h.patch'
+      - 'target/linux/generic/hack-6.18/932-crypto-eip93-hash.patch'
+      - 'target/linux/generic/hack-6.18/933-crypto-eip93-hash-h.patch'
+      - 'target/linux/generic/hack-6.18/935-crypto-eip93-main.patch'
+      - 'target/linux/generic/hack-6.18/935a-crypto-eip93-main-h.patch'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eip93-patch-replay-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    name: Sequential git apply on pristine Linux 6.18.60
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install patch tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git xz-utils
+
+      - name: Download and verify pristine Linux 6.18.60
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz \
+            -o /tmp/linux-6.18.60.tar.xz
+          echo "3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e  /tmp/linux-6.18.60.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/eip93-replay
+          tar -xf /tmp/linux-6.18.60.tar.xz -C /tmp/eip93-replay
+          test -d /tmp/eip93-replay/linux-6.18.60/drivers/crypto/inside-secure/eip93
+          echo "Pristine Linux source verified."
+
+      - name: Apply the complete nine-patch series sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/eip93-replay/linux-6.18.60
+          patch_dir="$GITHUB_WORKSPACE/target/linux/generic/hack-6.18"
+          patches=(
+            927-crypto-eip93-aead.patch
+            928-crypto-eip93-cipher.patch
+            929-crypto-eip93-cipher-h.patch
+            930a-crypto-eip93-common.patch
+            931-crypto-eip93-common-h.patch
+            932-crypto-eip93-hash.patch
+            933-crypto-eip93-hash-h.patch
+            935-crypto-eip93-main.patch
+            935a-crypto-eip93-main-h.patch
+          )
+          for p in "\${patches[@]}"; do
+            echo "=== git apply --check: $p ==="
+            git apply --check "$patch_dir/$p"
+            echo "=== git apply: $p ==="
+            git apply "$patch_dir/$p"
+            git diff --check
+          done
+          echo "=== Final changed files ==="
+          git status --short
+          echo "=== Final diff stat ==="
+          git diff --stat
+          echo "PASS: all nine patches applied in order with zero rejects and zero whitespace errors."
