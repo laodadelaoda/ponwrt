@@ -1,5 +1,4 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-hash.c b/drivers/crypto/inside-secure/eip93/eip93-hash.c
-index ac13d90a2b7ce705d5eb04bdd6fb28a03b045433..a27482acfc1fc276a1691ec5f20362f55e3e65df 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-hash.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-hash.c
 @@ -27,17 +27,20 @@ static void eip93_hash_free_data_blocks(struct ahash_request *req)
