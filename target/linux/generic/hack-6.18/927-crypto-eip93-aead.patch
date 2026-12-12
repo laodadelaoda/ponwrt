@@ -62,8 +62,8 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +	if (err != -EINPROGRESS)
 +		eip93_cleanup_sg_copies(rctx, req->src, req->dst);
 +	return err;
-+}
-+
+ }
+ 
 @@ -68,8 +93,20 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
