@@ -109,6 +109,15 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
+@@ -92,5 +92,7 @@ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
+ 	u32 nonce = 0;
+ 	int ret;
+ 
++	ctx->fallback_key_valid = false;
++	ctx->fallback_max_len = 0;
+ 	if (!key || !keylen)
+ 		return -EINVAL;
+
 @@ -118,10 +147,30 @@
  	if (flags & EIP93_ALG_AES) {
  		struct crypto_aes_ctx aes;
@@ -235,11 +244,3 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  
  /* Available algorithms in this module */
 
-@@ -92,5 +92,7 @@ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
- 	u32 nonce = 0;
- 	int ret;
- 
-+	ctx->fallback_key_valid = false;
-+	ctx->fallback_max_len = 0;
- 	if (!key || !keylen)
- 		return -EINVAL;
