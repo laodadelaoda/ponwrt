@@ -1,5 +1,5 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-common.c b/drivers/crypto/inside-secure/eip93/eip93-common.c
-index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e5b011961 100644
+index 43a2df542583b5a953c584cd5e29b78a7be59ffa..4b1b468ab8651a77cc9090d9ee644ff56b886408 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-common.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-common.c
 @@ -65,35 +65,58 @@ int eip93_parse_ctrl_stat_err(struct eip93_device *eip93, int err)
@@ -143,12 +143,12 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
  
  	return 0;
  }
-@@ -127,3 +204,3 @@ void *eip93_get_descriptor(struct eip93_device *eip93)
+@@ -127,4 +204,4 @@ void *eip93_get_descriptor(struct eip93_device *eip93)
 -	cdesc = eip93_ring_next_rptr(eip93, &eip93->ring->cdr);
 +	cdesc = eip93_ring_peek_rptr(&eip93->ring->cdr);
  	if (IS_ERR(cdesc))
  		return ERR_PTR(-ENOENT);
-@@ -131,8 +208,10 @@ void *eip93_get_descriptor(struct eip93_device *eip93)
+@@ -131,9 +208,11 @@ void *eip93_get_descriptor(struct eip93_device *eip93)
 -	memset(cdesc, 0, sizeof(struct eip93_descriptor));
 -
 -	ptr = eip93_ring_next_rptr(eip93, &eip93->ring->rdr);
@@ -221,7 +221,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
  		if (err)
  			return err;
  	}
-@@ -375,135 +470,223 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
+@@ -375,136 +470,224 @@ static int eip93_scatter_combine(struct eip93_device *eip93,
  /*
   * Poor mans Scatter/gather function:
   * Create a Descriptor for every segment to avoid copying buffers.
@@ -587,10 +587,10 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
  
  	rctx->sa_state_ctr = NULL;
  	rctx->sa_state = NULL;
-@@ -536,1 +722,1 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -536,4 +722,4 @@ int eip93_send_req(struct crypto_async_request *async,
 -	rctx->sa_state = kzalloc(sizeof(*rctx->sa_state), GFP_KERNEL);
 +	rctx->sa_state = kzalloc(sizeof(*rctx->sa_state), gfp);
-@@ -564,2 +750,2 @@ int eip93_send_req(struct crypto_async_request *async,
+@@ -564,5 +750,5 @@ int eip93_send_req(struct crypto_async_request *async,
 -			rctx->sa_state_ctr = kzalloc(sizeof(*rctx->sa_state_ctr),
 -						     GFP_KERNEL);
 +			rctx->sa_state_ctr = kzalloc(sizeof(*rctx->sa_state_ctr),
@@ -703,7 +703,7 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
  
  	if (!IS_ECB(rctx->flags))
  		memcpy(reqiv, rctx->sa_state->state_iv, rctx->ivsize);
-@@ -743,7 +951,8 @@ int eip93_hmac_setkey(u32 ctx_flags, const u8 *key, unsigned int keylen,
+@@ -743,8 +951,9 @@ int eip93_hmac_setkey(u32 ctx_flags, const u8 *key, unsigned int keylen,
  
  	rctx = ahash_request_ctx_dma(req);
  	crypto_init_wait(&wait);
