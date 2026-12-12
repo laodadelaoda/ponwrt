@@ -95,11 +95,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  
  	return 0;
  }
-@@ -71,22 +106,24 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
- static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
- {
- 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
- 
+@@ -75,4 +110,4 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
 -	dma_unmap_single(ctx->eip93->dev, ctx->sa_record_base,
 -			 sizeof(*ctx->sa_record), DMA_TO_DEVICE);
  	kfree(ctx->sa_record);
@@ -107,7 +103,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +		crypto_free_skcipher(ctx->fallback);
  }
  
- static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
+@@ -81,12 +116,14 @@ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
  				 unsigned int len)
  {
  	struct crypto_tfm *tfm = crypto_skcipher_tfm(ctfm);
