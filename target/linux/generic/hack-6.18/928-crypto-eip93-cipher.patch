@@ -1,11 +1,13 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-@@ -15,4 +15,8 @@
+@@ -14,6 +14,10 @@
+ #include "eip93-aes.h"
  #include "eip93-cipher.h"
  #include "eip93-common.h"
  #include "eip93-des.h"
  #include "eip93-regs.h"
+ 
 +/* Initial crossovers from public AN7581 E2 community measurements. */
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
 +#define EIP93_DES_CBC_SW_MAX_LEN 256
