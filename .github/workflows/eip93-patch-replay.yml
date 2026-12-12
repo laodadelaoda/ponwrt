@@ -65,6 +65,8 @@ jobs:
           nl -ba drivers/crypto/inside-secure/eip93/eip93-cipher.c | sed -n "48,60p"
           echo "=== pristine eip93-cipher.c lines 60-100 ==="
           nl -ba drivers/crypto/inside-secure/eip93/eip93-cipher.c | sed -n "60,100p"
+          echo "=== pristine eip93-common.c lines 370-520 ==="
+          nl -ba drivers/crypto/inside-secure/eip93/eip93-common.c | sed -n "370,520p"
           echo "=== pristine eip93-aead.c lines 160-195 ==="
           sed -n "160,195p" drivers/crypto/inside-secure/eip93/eip93-aead.c
           patches=(
