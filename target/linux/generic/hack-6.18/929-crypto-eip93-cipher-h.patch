@@ -8,6 +8,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
 +#include <crypto/skcipher.h>
 +#include <crypto/aead.h>
 +#include <linux/gfp_types.h>
++#include <linux/build_bug.h>
 +#include "eip93-regs.h"
  
  struct eip93_crypto_ctx {
@@ -50,6 +51,15 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
 +		struct aead_request	fallback_aead_req;
 +	};
  };
++
++/* The embedded fallback request and its context must occupy one tail. */
++static_assert(__alignof__(struct eip93_cipher_reqctx) >= CRYPTO_DMA_ALIGN);
++static_assert(offsetof(struct eip93_cipher_reqctx, fallback_req) +
++	      sizeof(struct skcipher_request) ==
++	      sizeof(struct eip93_cipher_reqctx));
++static_assert(offsetof(struct eip93_cipher_reqctx, fallback_aead_req) +
++	      sizeof(struct aead_request) ==
++	      sizeof(struct eip93_cipher_reqctx));
  
 -int check_valid_request(struct eip93_cipher_reqctx *rctx);
 +int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp);
