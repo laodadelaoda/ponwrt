@@ -1,0 +1,78 @@
+name: Quick EIP93 Kernel Compile
+run-name: Quick EIP93 Kernel Compile (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick-eip93-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  eip93:
+    name: Build Linux kernel and EIP93 module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Free build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get clean
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
+            qemu-utils re2c rsync scons subversion swig texinfo \
+            unzip wget xmlto xxd zlib1g-dev zstd
+
+      - name: Install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure Nokia XG-040G-MD kernel
+        run: |
+          cp configs/nokia_xg-040g-md-ubi.config .config
+          make defconfig
+          grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
+          grep -q '^CONFIG_PACKAGE_kmod-crypto-hw-eip93=m' .config
+          grep -q '^CONFIG_CRYPTO_DEV_EIP93=m' target/linux/airoha/an7581/config-6.18
+          echo 'Nokia XG-040G-MD and EIP93 module configuration verified.'
+
+      - name: Compile target kernel and modules
+        run: make target/linux/compile -j"$(nproc)" V=s
+
+      - name: Verify EIP93 kernel module
+        shell: bash
+        run: |
+          set -euo pipefail
+          module="$(find build_dir -type f -name '*eip93*.ko' -print -quit)"
+          test -n "$module"
+          test -s "$module"
+          modinfo "$module"
+          echo "Verified EIP93 module: $module"
+          mkdir -p quick-artifacts
+          cp "$module" quick-artifacts/
+
+      - name: Upload EIP93 module
+        uses: actions/upload-artifact@v4
+        with:
+          name: nokia-xg-040g-md-eip93-quick
+          path: quick-artifacts/*.ko
+          if-no-files-found: error
+          retention-days: 7
