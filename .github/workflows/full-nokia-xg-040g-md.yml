@@ -62,6 +62,73 @@ jobs:
       - name: Build firmware
         run: make -j"$(nproc)" V=s
 
+      # Preserve the exact kernel source and reject from the failed patch-application tree.
+      - name: Collect EIP93 patch failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          diag="eip93-patch-failure-diagnostics"
+          mkdir -p "$diag"
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "ref=${GITHUB_REF}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
+            echo
+            echo "=== configured kernel version ==="
+            cat target/linux/generic/kernel-6.18
+            echo
+            echo "=== kernel source candidates ==="
+          } > "$diag/metadata.txt"
+
+          patch_file="target/linux/generic/hack-6.18/927-crypto-eip93-aead.patch"
+          if [[ -f "$patch_file" ]]; then
+            cp "$patch_file" "$diag/927-crypto-eip93-aead.patch"
+            sha256sum "$patch_file" >> "$diag/metadata.txt"
+          else
+            echo "927 patch not found at $patch_file" >> "$diag/metadata.txt"
+          fi
+
+          if [[ -f target/linux/generic/kernel-6.18 ]]; then
+            sha256sum target/linux/generic/kernel-6.18 >> "$diag/metadata.txt"
+          fi
+
+          i=0
+          while IFS= read -r -d '' src; do
+            i=$((i + 1))
+            dest="$diag/kernel-source-$i"
+            mkdir -p "$dest"
+            cp "$src" "$dest/eip93-aead.c"
+            echo "source[$i]=$src" >> "$diag/metadata.txt"
+            sha256sum "$dest/eip93-aead.c" >> "$diag/metadata.txt"
+            rej="${src}.rej"
+            if [[ -f "$rej" ]]; then
+              cp "$rej" "$dest/eip93-aead.c.rej"
+              echo "reject[$i]=$rej" >> "$diag/metadata.txt"
+              sha256sum "$dest/eip93-aead.c.rej" >> "$diag/metadata.txt"
+            else
+              echo "reject[$i]=not present beside source" >> "$diag/metadata.txt"
+            fi
+          done < <(find build_dir -type f -path '*/drivers/crypto/inside-secure/eip93/eip93-aead.c' -print0 2>/dev/null || true)
+
+          if [[ "$i" -eq 0 ]]; then
+            echo "No patched kernel source file found under build_dir." >> "$diag/metadata.txt"
+            find build_dir -type f \( -name 'eip93-aead.c' -o -name 'eip93-aead.c.rej' \) -print >> "$diag/metadata.txt" 2>/dev/null || true
+          fi
+
+          echo "=== matching rejects anywhere under build_dir ===" >> "$diag/metadata.txt"
+          find build_dir -type f -name 'eip93-aead.c.rej' -print >> "$diag/metadata.txt" 2>/dev/null || true
+
+      - name: Upload EIP93 patch failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eip93-patch-failure-diagnostics
+          path: eip93-patch-failure-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Verify IPTV bridge policy package integration
         shell: bash
         run: |
