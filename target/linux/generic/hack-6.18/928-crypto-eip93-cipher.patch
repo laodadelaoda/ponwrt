@@ -1,17 +1,12 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-@@ -14,6 +14,10 @@
- #include "eip93-aes.h"
- #include "eip93-cipher.h"
- #include "eip93-common.h"
- #include "eip93-des.h"
- #include "eip93-regs.h"
- 
+@@ -20,1 +20,5 @@
 +/* Initial crossovers from public AN7581 E2 community measurements. */
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
 +#define EIP93_DES_CBC_SW_MAX_LEN 256
 +#define EIP93_3DES_CBC_SW_MAX_LEN 64
+ void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
 @@ -24,12 +28,26 @@
  	struct skcipher_request *req = skcipher_request_cast(async);
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
