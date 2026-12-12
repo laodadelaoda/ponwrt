@@ -77,6 +77,12 @@ jobs:
             git apply --verbose --check "$patch_dir/$p"
             echo "=== git apply: $p ==="
             git apply "$patch_dir/$p"
+            if [[ "$p" == "927-crypto-eip93-aead.patch" ]]; then
+              echo "=== eip93-cipher.c after 927 ==="
+              git status --short
+              sha256sum drivers/crypto/inside-secure/eip93/eip93-cipher.c
+              sed -n "14,22p" drivers/crypto/inside-secure/eip93/eip93-cipher.c
+            fi
             git diff --check
           done
           echo "=== Final changed files ==="
