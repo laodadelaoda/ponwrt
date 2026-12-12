@@ -7,7 +7,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
 +#define EIP93_DES_CBC_SW_MAX_LEN 256
 +#define EIP93_3DES_CBC_SW_MAX_LEN 64
-@@ -26,10 +30,26 @@
+@@ -26,10 +30,24 @@
  
  	eip93_unmap_dma(eip93, rctx, req->src, req->dst);
  	eip93_handle_result(eip93, rctx, req->iv);
