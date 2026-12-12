@@ -38,7 +38,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  static int eip93_skcipher_send_req(struct crypto_async_request *async)
  {
  	struct skcipher_request *req = skcipher_request_cast(async);
-@@ -35,15 +53,19 @@
+@@ -36,14 +54,18 @@
  	struct skcipher_request *req = skcipher_request_cast(async);
 -	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
 +	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
