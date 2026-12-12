@@ -56,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/eip93-replay/linux-6.18.60
+          git init -q
           patch_dir="$GITHUB_WORKSPACE/target/linux/generic/hack-6.18"
           patches=(
             927-crypto-eip93-aead.patch
