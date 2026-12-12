@@ -598,7 +598,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-hash.c b/drivers/crypto/in
  		case EIP93_HASH_SHA256:
  			memcpy(req->result, sha256_zero_message_hash,
  			       SHA256_DIGEST_SIZE);
-@@ -464,109 +562,198 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
+@@ -464,109 +575,198 @@ static int __eip93_hash_final(struct ahash_request *req, bool map_dma)
  			memcpy(req->result, md5_zero_message_hash,
  			       MD5_DIGEST_SIZE);
  			break;
@@ -861,7 +861,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-hash.c b/drivers/crypto/in
  }
  
  static int eip93_hash_cra_init(struct crypto_tfm *tfm)
-@@ -580,6 +768,7 @@ static int eip93_hash_cra_init(struct crypto_tfm *tfm)
+@@ -580,6 +780,7 @@ static int eip93_hash_cra_init(struct crypto_tfm *tfm)
  
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
@@ -869,7 +869,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-hash.c b/drivers/crypto/in
  
  	return 0;
  }
-@@ -598,8 +787,24 @@ static int eip93_hash_digest(struct ahash_request *req)
+@@ -598,8 +799,24 @@ static int eip93_hash_digest(struct ahash_request *req)
  static int eip93_hash_import(struct ahash_request *req, const void *in)
  {
  	struct eip93_hash_reqctx *rctx = ahash_request_ctx_dma(req);
@@ -895,22 +895,22 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-hash.c b/drivers/crypto/in
  	memcpy(sa_state->state_byte_cnt, state->state_len, sizeof(u32) * 2);
  	memcpy(sa_state->state_i_digest, state->state_hash, SHA256_DIGEST_SIZE);
 
-@@ -648,3 +648,3 @@ struct eip93_alg_template eip93_alg_md5 = {
+@@ -648,3 +865,3 @@ struct eip93_alg_template eip93_alg_md5 = {
  				.cra_name = "md5",
  				.cra_driver_name = "md5-eip93",
 -				.cra_priority = 300,
 +				.cra_priority = 50,
-@@ -678,3 +678,3 @@ struct eip93_alg_template eip93_alg_sha1 = {
+@@ -678,3 +895,3 @@ struct eip93_alg_template eip93_alg_sha1 = {
  				.cra_name = "sha1",
  				.cra_driver_name = "sha1-eip93",
 -				.cra_priority = 300,
 +				.cra_priority = 50,
-@@ -708,3 +708,3 @@ struct eip93_alg_template eip93_alg_sha224 = {
+@@ -708,3 +925,3 @@ struct eip93_alg_template eip93_alg_sha224 = {
  				.cra_name = "sha224",
  				.cra_driver_name = "sha224-eip93",
 -				.cra_priority = 300,
 +				.cra_priority = 50,
-@@ -738,3 +738,3 @@ struct eip93_alg_template eip93_alg_sha256 = {
+@@ -738,3 +955,3 @@ struct eip93_alg_template eip93_alg_sha256 = {
  				.cra_name = "sha256",
  				.cra_driver_name = "sha256-eip93",
 -				.cra_priority = 300,
