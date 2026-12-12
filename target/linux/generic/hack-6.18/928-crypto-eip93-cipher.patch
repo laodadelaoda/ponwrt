@@ -128,7 +128,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  		if (ret)
  			return ret;
 +
-
  	}
 +	if (ctx->fallback) {
 +		if (flags & EIP93_ALG_AES) {
