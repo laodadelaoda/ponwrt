@@ -10,6 +10,14 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +#define EIP93_AES128_CBC_SW_MAX_LEN 512
 +#define EIP93_DES_CBC_SW_MAX_LEN 256
 +#define EIP93_3DES_CBC_SW_MAX_LEN 64
+@@ -24,2 +24,2 @@ void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
+ 	struct skcipher_request *req = skcipher_request_cast(async);
+-	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
++	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
+@@ -35,2 +35,2 @@ static int eip93_skcipher_send_req(struct crypto_async_request *async)
+ 	struct skcipher_request *req = skcipher_request_cast(async);
+-	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
++	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx_dma(req);
 @@ -26,10 +30,24 @@
  
  	eip93_unmap_dma(eip93, rctx, req->src, req->dst);
