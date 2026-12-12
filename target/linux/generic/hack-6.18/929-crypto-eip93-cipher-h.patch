@@ -41,12 +41,14 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/
  	struct sa_state			*sa_state;
  	dma_addr_t			sa_state_base;
  	struct eip93_descriptor		*cdesc;
-@@ -42,10 +46,16 @@
+@@ -42,10 +46,18 @@
  	int				dst_nents;
  	struct sa_state			*sa_state_ctr;
  	dma_addr_t			sa_state_ctr_base;
-+	struct skcipher_request		fallback_req;
-+	struct aead_request		fallback_aead_req;
++	union {
++		struct skcipher_request	fallback_req;
++		struct aead_request	fallback_aead_req;
++	};
  };
  
 -int check_valid_request(struct eip93_cipher_reqctx *rctx);
