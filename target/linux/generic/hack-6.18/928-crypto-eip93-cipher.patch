@@ -158,7 +158,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  {
  	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
  	struct crypto_async_request *async = &req->base;
-@@ -155,9 +215,32 @@
+@@ -154,9 +214,32 @@
  			return -EINVAL;
  
 -	ctx->sa_record_base = dma_map_single(ctx->eip93->dev, ctx->sa_record,
