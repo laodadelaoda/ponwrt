@@ -27,8 +27,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  	aead_request_complete(req, err);
  }
 @@ -42,4 +53,14 @@
- 	aead_request_complete(req, err);
- }
  
 +static void eip93_aead_fallback_complete(struct crypto_async_request *async,
 +					 int err)
