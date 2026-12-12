@@ -158,8 +158,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  {
  	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
  	struct crypto_async_request *async = &req->base;
-@@ -153,12 +213,35 @@
- 				crypto_skcipher_blocksize(skcipher)))
+@@ -155,9 +215,32 @@
  			return -EINVAL;
  
 -	ctx->sa_record_base = dma_map_single(ctx->eip93->dev, ctx->sa_record,
@@ -169,7 +168,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -		return ret;
 +	if (ctx->fallback_key_valid && req->cryptlen <= ctx->fallback_max_len) {
 +		struct skcipher_request *fallback_req = &rctx->fallback_req;
- 
 +		skcipher_request_set_tfm(fallback_req, ctx->fallback);
 +		skcipher_request_set_callback(fallback_req, req->base.flags,
 +					      eip93_skcipher_fallback_complete,
@@ -196,9 +194,8 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +	}
 +	rctx->sa_record_mapped = true;
 +
+ 
  	rctx->assoclen = 0;
- 	rctx->textsize = req->cryptlen;
- 	rctx->authsize = 0;
 @@ -167,9 +250,15 @@
  	rctx->ivsize = crypto_skcipher_ivsize(skcipher);
  	rctx->blksize = ctx->blksize;
