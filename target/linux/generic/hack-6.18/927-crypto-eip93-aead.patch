@@ -144,7 +144,7 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
  static int eip93_aead_crypt(struct aead_request *req)
  {
  	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
-@@ -185,3 +217,18 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -191,11 +185,59 @@ static int eip93_aead_crypt(struct aead_request *req)
  	struct crypto_aead *aead = crypto_aead_reqtfm(req);
  	int ret;
  
@@ -163,10 +163,6 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
 +			crypto_aead_encrypt(fallback_req);
 +	}
 +
-@@ -191,11 +185,44 @@ static int eip93_aead_crypt(struct aead_request *req)
- 	struct crypto_aead *aead = crypto_aead_reqtfm(req);
- 	int ret;
- 
 -	ctx->sa_record_base = dma_map_single(ctx->eip93->dev, ctx->sa_record,
 -					     sizeof(*ctx->sa_record), DMA_TO_DEVICE);
 -	ret = dma_mapping_error(ctx->eip93->dev, ctx->sa_record_base);
@@ -272,5 +268,6 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
  
  	return eip93_aead_crypt(req);
  }
+
 
 
