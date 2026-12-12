@@ -13,6 +13,14 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  void eip93_aead_handle_result(struct crypto_async_request *async, int err)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(async->tfm);
+@@ -34,2 +39,2 @@ void eip93_aead_handle_result(struct crypto_async_request *async, int err)
+ 	struct aead_request *req = aead_request_cast(async);
+-	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
++	struct eip93_cipher_reqctx *rctx = aead_request_ctx_dma(req);
+@@ -45,2 +51,2 @@ static int eip93_aead_send_req(struct crypto_async_request *async)
+ 	struct aead_request *req = aead_request_cast(async);
+-	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
++	struct eip93_cipher_reqctx *rctx = aead_request_ctx_dma(req);
 @@ -36,6 +41,12 @@ void eip93_aead_handle_result(struct crypto_async_request *async, int err)
  
  	eip93_unmap_dma(eip93, rctx, req->src, req->dst);
