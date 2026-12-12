@@ -103,6 +103,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 +		crypto_free_skcipher(ctx->fallback);
  }
  
+ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
  				 unsigned int len)
  {
  	struct crypto_tfm *tfm = crypto_skcipher_tfm(ctfm);
