@@ -74,6 +74,18 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  	ctx->eip93 = tmpl->eip93;
  	ctx->type = tmpl->type;
  
+@@ -66,5 +86,8 @@
+ 	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
+-	if (!ctx->sa_record)
+-		return -ENOMEM;
++	if (!ctx->sa_record) {
++		if (ctx->fallback)
++			crypto_free_skcipher(ctx->fallback);
++		return -ENOMEM;
++	}
+ 
+ 	return 0;
+ 
 @@ -72,9 +101,9 @@
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
