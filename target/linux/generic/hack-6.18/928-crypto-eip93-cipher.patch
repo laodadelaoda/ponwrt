@@ -1,6 +1,14 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
+@@ -18,4 +18,7 @@
+ #include "eip93-des.h"
+ #include "eip93-regs.h"
+ 
++/* Initial crossover from the public AN7581 E2 AES-128-CBC benchmark. */
++#define EIP93_AES128_CBC_SW_MAX_LEN 512
++
+ void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
 @@ -26,10 +26,26 @@
  
  	eip93_unmap_dma(eip93, rctx, req->src, req->dst);
@@ -135,7 +143,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
 -	ret = dma_mapping_error(ctx->eip93->dev, ctx->sa_record_base);
 -	if (ret)
 -		return ret;
-+	if (ctx->fallback_key_valid && req->cryptlen <= 512) {
++	if (ctx->fallback_key_valid && req->cryptlen <= EIP93_AES128_CBC_SW_MAX_LEN) {
 +		struct skcipher_request *fallback_req = &rctx->fallback_req;
  
 +		skcipher_request_set_tfm(fallback_req, ctx->fallback);
