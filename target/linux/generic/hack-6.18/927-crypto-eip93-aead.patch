@@ -188,3 +188,96 @@ index 18dd8a9a5165a0f14fd187fd953458d1381e92e3..aff1bd600478b15f04c18667b07248e5
  
  	return eip93_aead_crypt(req);
  }
+
+@@ -28,3 +28,8 @@
+ #include "eip93-cipher.h"
+ #include "eip93-common.h"
+ #include "eip93-regs.h"
++
++/* Initial crossovers from public AN7581 E2 community measurements. */
++#define EIP93_AUTHENC_AES_SW_MAX_LEN 512
++#define EIP93_AUTHENC_DES_SW_MAX_LEN 128
++#define EIP93_AUTHENC_3DES_SW_MAX_LEN 64
+
+@@ -75,3 +79,12 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
+ 	ctx->eip93 = tmpl->eip93;
+ 	ctx->flags = tmpl->flags;
+ 	ctx->type = tmpl->type;
++	if (IS_AES(ctx->flags) || IS_DES(ctx->flags) || IS_3DES(ctx->flags)) {
++		ctx->fallback_aead = crypto_alloc_aead(crypto_tfm_alg_name(tfm),
++						       0, CRYPTO_ALG_NEED_FALLBACK);
++		if (IS_ERR(ctx->fallback_aead))
++			return PTR_ERR(ctx->fallback_aead);
++		crypto_aead_set_reqsize(__crypto_aead_cast(tfm),
++			sizeof(struct eip93_cipher_reqctx) +
++			crypto_aead_reqsize(ctx->fallback_aead));
++	}
+
+@@ -91,1 +102,3 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
+ 	kfree(ctx->sa_record);
++	if (ctx->fallback_aead)
++		crypto_free_aead(ctx->fallback_aead);
+
+@@ -108,2 +121,4 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+ 	u32 nonce = 0;
+ 	int ret;
++
++	ctx->fallback_aead_key_valid = false;
+
+@@ -158,3 +173,13 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+ 	ret = eip93_hmac_setkey(ctx->flags, keys.authkey, keys.authkeylen,
+ 				ctx->authsize, sa_record->sa_i_digest,
+ 				sa_record->sa_o_digest, false);
++	if (!ret && ctx->fallback_aead) {
++		ret = crypto_aead_setkey(ctx->fallback_aead, key, len);
++		if (!ret) {
++			ctx->aead_fallback_max_len = IS_AES(ctx->flags) ?
++				EIP93_AUTHENC_AES_SW_MAX_LEN :
++				(IS_DES(ctx->flags) ? EIP93_AUTHENC_DES_SW_MAX_LEN :
++				 EIP93_AUTHENC_3DES_SW_MAX_LEN);
++			ctx->fallback_aead_key_valid = true;
++		}
++	}
+
+@@ -171,1 +197,8 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
+ 	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
++	int ret;
++
++	if (ctx->fallback_aead) {
++		ret = crypto_aead_setauthsize(ctx->fallback_aead, authsize);
++		if (ret)
++			return ret;
++	}
+
+@@ -185,3 +217,18 @@ static int eip93_aead_crypt(struct aead_request *req)
+ 	struct crypto_aead *aead = crypto_aead_reqtfm(req);
+ 	int ret;
+ 
++	if (ctx->fallback_aead_key_valid &&
++	    (u64)req->assoclen + req->cryptlen <= ctx->aead_fallback_max_len) {
++		struct aead_request *fallback_req = &rctx->fallback_aead_req;
++
++		aead_request_set_tfm(fallback_req, ctx->fallback_aead);
++		aead_request_set_callback(fallback_req, req->base.flags,
++					  eip93_aead_fallback_complete, req);
++		aead_request_set_ad(fallback_req, req->assoclen);
++		aead_request_set_crypt(fallback_req, req->src, req->dst,
++				       req->cryptlen, req->iv);
++		return IS_DECRYPT(rctx->flags) ?
++			crypto_aead_decrypt(fallback_req) :
++			crypto_aead_encrypt(fallback_req);
++	}
++
+@@ -42,2 +42,12 @@ void eip93_aead_handle_result(struct crypto_async_request *async, int err)
+ 	aead_request_complete(req, err);
+ }
++
++static void eip93_aead_fallback_complete(struct crypto_async_request *async,
++					 int err)
++{
++	struct aead_request *fallback_req = aead_request_cast(async);
++	struct aead_request *req = fallback_req->base.data;
++
++	if (req && req->base.complete)
++		req->base.complete(&req->base, err);
++}
