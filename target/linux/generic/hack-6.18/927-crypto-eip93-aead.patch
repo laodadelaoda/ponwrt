@@ -102,15 +102,13 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  	struct sa_record *sa_record = ctx->sa_record;
  	u32 nonce = 0;
  	int ret;
-@@ -97,6 +133,7 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
- 	u32 nonce = 0;
- 	int ret;
+@@ -99,4 +135,5 @@
  
 +	ctx->fallback_aead_key_valid = false;
  	if (crypto_authenc_extractkeys(&keys, key, len))
  		return -EINVAL;
  
-@@ -126,7 +162,7 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+@@ -126,7 +163,7 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  
  		break;
  	case EIP93_ALG_AES:
@@ -119,7 +117,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  		if (ret)
  			return ret;
  
-@@ -152,8 +189,15 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
+@@ -152,8 +190,15 @@ static int eip93_aead_setkey(struct crypto_aead *ctfm, const u8 *key,
  				ctx->authsize, sa_record->sa_i_digest,
  				sa_record->sa_o_digest, false);
  
@@ -137,7 +135,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  	return ret;
  }
  
-@@ -171,18 +215,9 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
+@@ -171,18 +216,9 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
 +	if (ctx->fallback_aead &&
 +	    crypto_aead_setauthsize(ctx->fallback_aead, authsize))
 +		ctx->fallback_aead_key_valid = false;
@@ -159,7 +157,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  static int eip93_aead_crypt(struct aead_request *req)
  {
  	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
-@@ -191,11 +226,59 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -191,11 +227,59 @@ static int eip93_aead_crypt(struct aead_request *req)
  	struct crypto_aead *aead = crypto_aead_reqtfm(req);
  	int ret;
  
@@ -224,7 +222,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  
  	rctx->textsize = req->cryptlen;
  	rctx->blksize = ctx->blksize;
-@@ -205,12 +288,18 @@ static int eip93_aead_crypt(struct aead_request *req)
+@@ -205,12 +289,18 @@ static int eip93_aead_crypt(struct aead_request *req)
  	rctx->sg_dst = req->dst;
  	rctx->ivsize = crypto_aead_ivsize(aead);
  	rctx->desc_flags = EIP93_DESC_AEAD;
@@ -245,7 +243,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  }
  
  static int eip93_aead_encrypt(struct aead_request *req)
-@@ -220,15 +309,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
+@@ -220,15 +310,6 @@ static int eip93_aead_encrypt(struct aead_request *req)
  
  	rctx->flags = ctx->flags;
  	rctx->flags |= EIP93_ENCRYPT;
@@ -261,7 +259,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  
  	return eip93_aead_crypt(req);
  }
-@@ -238,21 +318,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
+@@ -238,21 +319,8 @@ static int eip93_aead_decrypt(struct aead_request *req)
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(req->base.tfm);
  	struct eip93_cipher_reqctx *rctx = aead_request_ctx(req);
  
