@@ -103,8 +103,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 -	ctx->set_assoc = true;
 -
 +	if (!ret && ctx->fallback_aead) {
-+		ret = crypto_aead_setkey(ctx->fallback_aead, key, len);
-+		if (!ret) {
++		if (!crypto_aead_setkey(ctx->fallback_aead, key, len)) {
 +			ctx->aead_fallback_max_len = IS_AES(ctx->flags) ?
 +				EIP93_AUTHENC_AES_SW_MAX_LEN :
 +				(IS_DES(ctx->flags) ? EIP93_AUTHENC_DES_SW_MAX_LEN :
@@ -116,11 +115,9 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
  }
  
 @@ -171,18 +177,11 @@ static int eip93_aead_setauthsize(struct crypto_aead *ctfm,
-+	if (ctx->fallback_aead) {
-+		int ret = crypto_aead_setauthsize(ctx->fallback_aead, authsize);
-+		if (ret)
-+			return ret;
-+	}
++	if (ctx->fallback_aead &&
++	    crypto_aead_setauthsize(ctx->fallback_aead, authsize))
++		ctx->fallback_aead_key_valid = false;
  	return 0;
  }
  
