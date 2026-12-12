@@ -80,3 +80,4 @@ jobs:
           echo "=== Final diff stat ==="
           git diff --stat
           echo "PASS: all nine patches applied in order with zero rejects and zero whitespace errors."
+# Workflow validates patch application only; it does not compile firmware.
