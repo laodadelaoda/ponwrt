@@ -1,8 +1,7 @@
 diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f01034e9a1f78 100644
 --- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
 +++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
-@@ -26,6 +26,12 @@ void eip93_skcipher_handle_result(struct crypto_async_request *async, int err)
+@@ -26,10 +26,26 @@
  
  	eip93_unmap_dma(eip93, rctx, req->src, req->dst);
  	eip93_handle_result(eip93, rctx, req->iv);
@@ -15,7 +14,24 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
  
  	skcipher_request_complete(req, err);
  }
-@@ -39,11 +45,15 @@ static int eip93_skcipher_send_req(struct crypto_async_request *async)
+ 
++static void eip93_skcipher_fallback_complete(struct crypto_async_request *async,
++					     int err)
++{
++	struct skcipher_request *fallback_req = skcipher_request_cast(async);
++	struct skcipher_request *req = fallback_req->base.data;
++
++	if (req && req->base.complete)
++		req->base.complete(&req->base, err);
++}
++
+ static int eip93_skcipher_send_req(struct crypto_async_request *async)
+ {
+ 	struct skcipher_request *req = skcipher_request_cast(async);
+@@ -36,14 +52,18 @@
+ 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
+ 	int err;
+ 
 -	err = check_valid_request(rctx);
 +	err = check_valid_request(rctx,
 +		(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ? GFP_KERNEL : GFP_ATOMIC);
@@ -34,16 +50,71 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
  }
  
  /* Crypto skcipher API functions */
-@@ -72,8 +83,6 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
+@@ -53,11 +73,20 @@
+ 	struct eip93_alg_template *tmpl = container_of(tfm->__crt_alg,
+ 				struct eip93_alg_template, alg.skcipher.base);
+ 
+-	crypto_skcipher_set_reqsize(__crypto_skcipher_cast(tfm),
+-				    sizeof(struct eip93_cipher_reqctx));
+-
+ 	memset(ctx, 0, sizeof(*ctx));
+ 
++	if (IS_CBC(tmpl->flags) && IS_AES(tmpl->flags)) {
++		ctx->fallback = crypto_alloc_skcipher(crypto_tfm_alg_name(tfm),
++						      0, CRYPTO_ALG_NEED_FALLBACK);
++		if (IS_ERR(ctx->fallback))
++			return PTR_ERR(ctx->fallback);
++	}
++
++	crypto_skcipher_set_reqsize(__crypto_skcipher_cast(tfm),
++				    sizeof(struct eip93_cipher_reqctx) +
++				    (ctx->fallback ?
++				     crypto_skcipher_reqsize(ctx->fallback) : 0));
++
+ 	ctx->eip93 = tmpl->eip93;
+ 	ctx->type = tmpl->type;
+ 
+@@ -72,9 +101,9 @@
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
  
 -	dma_unmap_single(ctx->eip93->dev, ctx->sa_record_base,
 -			 sizeof(*ctx->sa_record), DMA_TO_DEVICE);
  	kfree(ctx->sa_record);
++	if (ctx->fallback)
++		crypto_free_skcipher(ctx->fallback);
  }
  
-@@ -153,11 +162,20 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
+ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
+@@ -118,10 +147,18 @@
+ 	if (flags & EIP93_ALG_AES) {
+ 		struct crypto_aes_ctx aes;
+ 
++		ctx->fallback_key_valid = false;
+ 		ctx->blksize = AES_BLOCK_SIZE;
+ 		ret = aes_expandkey(&aes, key, keylen);
+ 		if (ret)
+ 			return ret;
++
++		if (ctx->fallback && keylen == AES_KEYSIZE_128) {
++			ret = crypto_skcipher_setkey(ctx->fallback, key, keylen);
++			if (ret)
++				return ret;
++			ctx->fallback_key_valid = true;
++		}
+ 	}
+ 
+ 	eip93_set_sa_record(sa_record, keylen, flags);
+@@ -133,7 +170,7 @@
+ 	return 0;
+ }
+ 
+-static int eip93_skcipher_crypt(struct skcipher_request *req)
++static int eip93_skcipher_crypt(struct skcipher_request *req, bool encrypt)
+ {
+ 	struct eip93_cipher_reqctx *rctx = skcipher_request_ctx(req);
+ 	struct crypto_async_request *async = &req->base;
+@@ -153,12 +190,35 @@
  				crypto_skcipher_blocksize(skcipher)))
  			return -EINVAL;
  
@@ -52,6 +123,20 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
 -	ret = dma_mapping_error(ctx->eip93->dev, ctx->sa_record_base);
 -	if (ret)
 -		return ret;
++	if (ctx->fallback_key_valid && req->cryptlen <= 512) {
++		struct skcipher_request *fallback_req = &rctx->fallback_req;
+ 
++		skcipher_request_set_tfm(fallback_req, ctx->fallback);
++		skcipher_request_set_callback(fallback_req, req->base.flags,
++					      eip93_skcipher_fallback_complete,
++					      req);
++		skcipher_request_set_crypt(fallback_req, req->src, req->dst,
++					   req->cryptlen, req->iv);
++
++		return encrypt ? crypto_skcipher_encrypt(fallback_req) :
++				 crypto_skcipher_decrypt(fallback_req);
++	}
++
 +	memcpy(&rctx->sa_record, ctx->sa_record, sizeof(rctx->sa_record));
 +	if (IS_DECRYPT(rctx->flags))
 +		rctx->sa_record.sa_cmd0_word |= EIP93_SA_CMD_DIRECTION_IN;
@@ -66,10 +151,11 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
 +		return -ENOMEM;
 +	}
 +	rctx->sa_record_mapped = true;
- 
++
  	rctx->assoclen = 0;
  	rctx->textsize = req->cryptlen;
-@@ -167,9 +185,15 @@ static int eip93_skcipher_crypt(struct skcipher_request *req)
+ 	rctx->authsize = 0;
+@@ -167,9 +227,15 @@
  	rctx->ivsize = crypto_skcipher_ivsize(skcipher);
  	rctx->blksize = ctx->blksize;
  	rctx->desc_flags = EIP93_DESC_SKCIPHER;
@@ -87,7 +173,13 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
  }
  
  static int eip93_skcipher_encrypt(struct skcipher_request *req)
-@@ -186,13 +210,10 @@ static int eip93_skcipher_encrypt(struct skcipher_request *req)
+@@ -181,22 +247,19 @@
+ 	rctx->flags = tmpl->flags;
+ 	rctx->flags |= EIP93_ENCRYPT;
+ 
+-	return eip93_skcipher_crypt(req);
++	return eip93_skcipher_crypt(req, true);
+ }
  
  static int eip93_skcipher_decrypt(struct skcipher_request *req)
  {
@@ -101,3 +193,8 @@ index 1f2d6846610faa00f5105135c1c5e89630daed68..494e3c1c6b98c7bba892cbe4fc9f0103
  	rctx->flags = tmpl->flags;
  	rctx->flags |= EIP93_DECRYPT;
  
+-	return eip93_skcipher_crypt(req);
++	return eip93_skcipher_crypt(req, false);
+ }
+ 
+ /* Available algorithms in this module */
