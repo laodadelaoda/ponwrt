@@ -95,7 +95,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  
  	return 0;
  }
-@@ -72,9 +107,9 @@
+@@ -72,21 +107,23 @@ static void eip93_skcipher_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
  
@@ -107,7 +107,6 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.c b/drivers/crypto/
  }
  
  static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
-@@ -81,12 +116,14 @@ static int eip93_skcipher_setkey(struct crypto_skcipher *ctfm, const u8 *key,
  				 unsigned int len)
  {
  	struct crypto_tfm *tfm = crypto_skcipher_tfm(ctfm);
