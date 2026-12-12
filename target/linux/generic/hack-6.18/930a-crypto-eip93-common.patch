@@ -162,7 +162,11 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
 +
  	return ptr;
  }
-@@ -148,0 +228,16 @@
+@@ -145,18 +224,34 @@ static void eip93_free_sg_copy(const int len, struct scatterlist **sg)
+ 	free_pages((unsigned long)sg_virt(*sg), get_order(len));
+ 	kfree(*sg);
+ 	*sg = NULL;
+ }
 +
 +void eip93_cleanup_sg_copies(struct eip93_cipher_reqctx *rctx,
 +			     struct scatterlist *reqsrc,
@@ -179,9 +183,10 @@ index 43a2df542583b5a953c584cd5e29b78a7be59ffa..3dae3ec11fddbe548172c5c451b95f3e
 +	rctx->sg_dst = reqdst;
 +}
 +
-@@ -151,12 +246,12 @@ static int eip93_make_sg_copy(struct scatterlist *src, struct scatterlist **dst,
+ 
+ static int eip93_make_sg_copy(struct scatterlist *src, struct scatterlist **dst,
 -			      const u32 len, const bool copy)
-+			      const u32 len, const bool copy, gfp_t gfp)
++			      const u32 len, const bool copy, gfp_t gfp
  {
  	void *pages;
  
