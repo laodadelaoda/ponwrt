@@ -61,6 +61,8 @@ jobs:
           echo "=== pristine eip93-cipher.c header ==="
           sha256sum drivers/crypto/inside-secure/eip93/eip93-cipher.c
           sed -n "1,32p" drivers/crypto/inside-secure/eip93/eip93-cipher.c
+          echo "=== pristine eip93-cipher.c lines 60-100 ==="
+          nl -ba drivers/crypto/inside-secure/eip93/eip93-cipher.c | sed -n "60,100p"
           echo "=== pristine eip93-aead.c lines 160-195 ==="
           sed -n "160,195p" drivers/crypto/inside-secure/eip93/eip93-aead.c
           patches=(
