@@ -1,0 +1,13 @@
+diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.h b/drivers/crypto/inside-secure/eip93/eip93-main.h
+--- a/drivers/crypto/inside-secure/eip93/eip93-main.h
++++ b/drivers/crypto/inside-secure/eip93/eip93-main.h
+@@ -124,8 +124,9 @@
+ 	/* command/result rings */
+ 	struct eip93_desc_ring		cdr;
+ 	struct eip93_desc_ring		rdr;
++	spinlock_t			ring_lock;
+ 	spinlock_t			write_lock;
+ 	spinlock_t			read_lock;
+ 	/* aync idr */
+ 	spinlock_t			idr_lock;
+ 	struct idr			crypto_async_idr;
