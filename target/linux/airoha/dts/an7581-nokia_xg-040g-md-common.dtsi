@@ -94,13 +94,6 @@
 		regulator-name = "usb-5v";
 	};
 
-	/*
-	 * Controls both USB ports at once
-	 */
-	usb-power {
-		compatible = "regulator-output";
-		vout-supply = <&reg_usb_5v>;
-	};
 };
 
 &en7581_pinctrl {
@@ -285,6 +278,7 @@
 
 &usb0 {
 	status = "okay";
+	vbus-supply = <&reg_usb_5v>;
 
 	vusb33-supply = <&reg_3p3v>;
 
@@ -299,6 +293,7 @@
 
 &usb1 {
 	status = "okay";
+	vbus-supply = <&reg_usb_5v>;
 
 	mediatek,u3p-dis-msk = <0x1>;
 	phys = <&usb1_phy PHY_TYPE_USB2>;
