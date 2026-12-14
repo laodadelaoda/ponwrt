@@ -1,7 +1,7 @@
 diff --git a/feeds/packages/lang/rust/Makefile b/feeds/packages/lang/rust/Makefile
 --- a/feeds/packages/lang/rust/Makefile
 +++ b/feeds/packages/lang/rust/Makefile
-@@ -6,7 +6,7 @@ include $(TOPDIR)/rules.mk
+@@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
 
  PKG_NAME:=rust
  PKG_VERSION:=1.96.1
