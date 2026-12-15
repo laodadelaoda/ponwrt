@@ -278,6 +278,7 @@
 
 &usb0 {
 	status = "okay";
+	usb3-lpm-capable;
 	vbus-supply = <&reg_usb_5v>;
 
 	vusb33-supply = <&reg_3p3v>;
@@ -293,6 +294,7 @@
 
 &usb1 {
 	status = "okay";
+	usb3-lpm-capable;
 	vbus-supply = <&reg_usb_5v>;
 
 	mediatek,u3p-dis-msk = <0x1>;
