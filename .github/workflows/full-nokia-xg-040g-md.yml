@@ -40,11 +40,8 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Apply Rust 1.96.1 LLVM fallback
+      - name: Verify Rust 1.96.1 LLVM fallback
         run: |
-          git apply --check rust-1.96.1-bootstrap.patch
-          git apply rust-1.96.1-bootstrap.patch
-          grep -q '^PKG_RELEASE:=2$' feeds/packages/lang/rust/Makefile
           grep -q -- '--set=llvm.download-ci-llvm=false' feeds/packages/lang/rust/Makefile
 
       - name: Configure Nokia XG-040G-MD UBI
