@@ -6,7 +6,7 @@
 @@ -84,6 +84,39 @@ static void send_msg_userauth_pk_ok(cons
  		const unsigned char* keyblob, unsigned int keybloblen);
  static int checkfileperm(char * filename);
- 
+
 +static const char * const global_authkeys_dir = "/etc/dropbear";
 +/* strlen(global_authkeys_dir) */
 +#define  n_global_authkeys_dir  13
@@ -43,7 +43,7 @@
  /* process a pubkey auth request, sending success or failure message as
   * appropriate */
  void svr_auth_pubkey(int valid_user) {
-@@ -463,16 +496,22 @@ out:
+@@ -424,16 +457,22 @@ out:
  static char *authorized_keys_filepath() {
  	size_t len = 0;
  	char *pathname = NULL, *dir = NULL;
@@ -55,10 +55,10 @@
 +		snprintf(pathname, len, "%s/%s", global_authkeys_dir, authkeys_file);
 +		return pathname;
 +	}
- 
+
  	dir = expand_homedir_path_home(svr_opts.authorized_keys_dir,
  				       ses.authstate.pw_dir);
- 
+
  	/* allocate max required pathname storage,
  	 * = dir + "/" + "authorized_keys" + '\0' */;
 -	len = strlen(dir) + strlen(filename) + 2;
@@ -69,28 +69,33 @@
  	m_free(dir);
  	return pathname;
  }
-@@ -576,11 +615,23 @@ out:
+@@ -537,11 +576,28 @@ out:
   * When this path is inside the user's home dir it checks up to and including
   * the home dir, otherwise it checks every path component. */
  static int checkpubkeyperms() {
 -	char *path = authorized_keys_filepath(), *sep = NULL;
+-	int ret = DROPBEAR_SUCCESS;
 +	char *path = NULL, *sep = NULL;
- 	int ret = DROPBEAR_SUCCESS;
- 
++	int ret = DROPBEAR_FAILURE;
++
 +	if (is_openwrt_defaults()) {
 +		TRACE(("enter checkpubkeyperms/openwrt"))
-+		if (checkfileperm(global_authkeys_dir) != DROPBEAR_SUCCESS) {
++		path = authorized_keys_filepath();
++		if (checkfileperm(path) != DROPBEAR_SUCCESS) {
++			TRACE(("checkpubkeyperms: bad perm on %s", path))
++		} else if (checkfileperm(global_authkeys_dir) != DROPBEAR_SUCCESS) {
 +			TRACE(("checkpubkeyperms: bad perm on %s", global_authkeys_dir))
-+			ret = DROPBEAR_FAILURE;
++		} else {
++			ret = DROPBEAR_SUCCESS;
 +		}
++		m_free(path);
 +		TRACE(("leave checkpubkeyperms/openwrt"))
 +		return ret;
 +	}
-+
+
  	TRACE(("enter checkpubkeyperms"))
- 
+
 +	path = authorized_keys_filepath();
 +
  	/* Walk back up path checking permissions, stopping at either homedir,
  	 * or root if the path is outside of the homedir. */
- 	while ((sep = strrchr(path, '/')) != NULL) {
