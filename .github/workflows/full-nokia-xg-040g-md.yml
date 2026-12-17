@@ -51,6 +51,18 @@ jobs:
           make defconfig
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
 
+      # Rust is pulled in by the enabled PassWall Shadowsocks-Rust
+      # client/server options. Cache only its host build/install outputs.
+      - name: Restore Rust 1.96.1 host toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build_dir/target-aarch64_cortex-a53_musl/host/rustc-1.96.1-src
+            staging_dir/target-aarch64_cortex-a53_musl/host
+            staging_dir/hostpkg/stamp/.rust_installed
+            staging_dir/hostpkg/pkginfo/rust.default.install
+          key: ponwrt-rust-1.96.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('feeds/packages/lang/rust/Makefile', 'feeds/packages/lang/rust/rust-values.mk', 'configs/an7581.config', 'configs/nokia_xg-040g-md-ubi.config') }}
+
       - name: Build firmware
         run: make -j"$(nproc)" V=s
 
