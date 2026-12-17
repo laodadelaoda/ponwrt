@@ -74,10 +74,9 @@
   * the home dir, otherwise it checks every path component. */
  static int checkpubkeyperms() {
 -	char *path = authorized_keys_filepath(), *sep = NULL;
--	int ret = DROPBEAR_SUCCESS;
 +	char *path = NULL, *sep = NULL;
-+	int ret = DROPBEAR_FAILURE;
-+
+ 	int ret = DROPBEAR_FAILURE;
+ 
 +	if (is_openwrt_defaults()) {
 +		TRACE(("enter checkpubkeyperms/openwrt"))
 +		path = authorized_keys_filepath();
