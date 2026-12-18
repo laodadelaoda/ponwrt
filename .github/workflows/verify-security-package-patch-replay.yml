@@ -121,10 +121,26 @@ jobs:
               [ -f "${patch_file}" ] || continue
               count=$((count + 1))
               echo "CHECK ${patch_file#"${GITHUB_WORKSPACE}"/}"
-              git -C "${source_dir}" apply --check --verbose "${patch_file}"
+              check_output="$(git -C "${source_dir}" apply --check --verbose "${patch_file}" 2>&1)" || {
+                echo "${check_output}"
+                return 1
+              }
+              echo "${check_output}"
+              if printf '%s\\n' "${check_output}" | grep -Eiq 'offset|fuzz'; then
+                echo "::error::Patch check reported offset/fuzz: ${patch_file}"
+                return 1
+              fi
 
               echo "APPLY ${patch_file#"${GITHUB_WORKSPACE}"/}"
-              git -C "${source_dir}" apply --verbose "${patch_file}"
+              apply_output="$(git -C "${source_dir}" apply --verbose "${patch_file}" 2>&1)" || {
+                echo "${apply_output}"
+                return 1
+              }
+              echo "${apply_output}"
+              if printf '%s\\n' "${apply_output}" | grep -Eiq 'offset|fuzz'; then
+                echo "::error::Patch application reported offset/fuzz: ${patch_file}"
+                return 1
+              fi
             done < <(find "${patch_dir}" -maxdepth 1 -type f -name '*.patch' -print | LC_ALL=C sort)
 
             echo "Applied ${count} patches from ${patch_dir#"${GITHUB_WORKSPACE}"/}"
