@@ -1,0 +1,89 @@
+name: Verify PPP and mbedTLS patch replay
+
+on:
+  push:
+    branches:
+      - security/ppp-2.5.5-mbedtls-3.6.8-replay
+    paths:
+      - "package/network/services/ppp/Makefile"
+      - "package/network/services/ppp/patches/**"
+      - "package/libs/mbedtls/Makefile"
+      - "package/libs/mbedtls/patches/**"
+      - ".github/workflows/verify-security-package-patch-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-package-patch-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Exact patch replay (no fuzz / no offset)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PonWrt source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download and verify upstream source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/sources"
+          cd "${RUNNER_TEMP}/sources"
+
+          curl --fail --location --retry 3 \
+            https://download.samba.org/pub/ppp/ppp-2.5.5.tar.gz \
+            -o ppp-2.5.5.tar.gz
+          echo "0ebbcfef906d16cfbb9cbdd19c0d92aa3df2fd8fdd29731f614c58d16a279aa5  ppp-2.5.5.tar.gz" | sha256sum --check
+
+          curl --fail --location --retry 3 \
+            https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2 \
+            -o mbedtls-3.6.8.tar.bz2
+          echo "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b  mbedtls-3.6.8.tar.bz2" | sha256sum --check
+
+          tar -xzf ppp-2.5.5.tar.gz
+          tar -xjf mbedtls-3.6.8.tar.bz2
+
+      - name: Replay every package patch with exact context
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          replay_series() {
+            local source_dir="$1"
+            local patch_dir="$2"
+            local count=0
+
+            echo "::group::Check patch series: ${patch_dir}"
+            for patch_file in "${patch_dir}"/*.patch; do
+              [ -f "${patch_file}" ] || continue
+              count=$((count + 1))
+              echo "CHECK ${patch_file#"$GITHUB_WORKSPACE"/}"
+              git -C "${source_dir}" apply --check --verbose "${patch_file}"
+              echo "APPLY ${patch_file#"$GITHUB_WORKSPACE"/}"
+              git -C "${source_dir}" apply --verbose "${patch_file}"
+            done
+            echo "Applied ${count} patches from ${patch_dir#"$GITHUB_WORKSPACE"/}"
+            echo "::endgroup::"
+
+            if [ "${count}" -eq 0 ]; then
+              echo "::error::No patches found in ${patch_dir}"
+              return 1
+            fi
+          }
+
+          replay_series "${RUNNER_TEMP}/sources/ppp-2.5.5" \
+            "${GITHUB_WORKSPACE}/package/network/services/ppp/patches"
+          replay_series "${RUNNER_TEMP}/sources/mbedtls-3.6.8" \
+            "${GITHUB_WORKSPACE}/package/libs/mbedtls/patches"
+
+      - name: Report scope
+        run: |
+          echo "PASS: PPP 2.5.5 and mbedTLS 3.6.8 source checksums verified."
+          echo "PASS: all package patches applied sequentially with git apply exact-context semantics."
+          echo "This workflow does not compile packages or firmware."
