@@ -141,6 +141,7 @@ endef
 define Package/uxc/conffiles
 /etc/uxc
 endef
+
 define Package/uxc/install
 	$(INSTALL_DIR) $(1)/sbin $(1)/usr/share/uxc
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/uxc $(1)/sbin/
