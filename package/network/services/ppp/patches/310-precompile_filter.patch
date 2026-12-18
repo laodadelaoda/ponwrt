@@ -13,7 +13,7 @@ Signed-off-by: Jo-Philipp Wich <jo@mein.io>
 
 --- a/configure.ac
 +++ b/configure.ac
-@@ -300,6 +300,16 @@
+@@ -300,6 +300,15 @@
  # With libpcap support, activate pppd on network activity
  AX_CHECK_PCAP
  
@@ -29,7 +29,7 @@ Signed-off-by: Jo-Philipp Wich <jo@mein.io>
  #
  # SunOS provides a version of libpcap that would work, but SunOS has no support for activity filter
  AM_CONDITIONAL([PPP_WITH_FILTER], [ test "x${with_pcap}" = "xyes" && test "x${build_sunos}" != "xyes" ])
-@@ -343,4 +353,5 @@
+@@ -343,4 +352,5 @@
      With libpam..........: ${with_pam:-no}
      With libpcap.........: ${with_pcap:-no}
 +    With static libpcap..: ${with_static_pcap:-no}
