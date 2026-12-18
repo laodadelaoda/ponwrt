@@ -13,7 +13,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 ---
 --- a/root/usr/share/ucode/fw4.uc	2026-07-01 09:54:35.812914268 +0300
 +++ b/root/usr/share/ucode/fw4.uc	2026-07-01 09:54:55.802938364 +0300
-@@ -575,6 +575,42 @@
+@@ -622,6 +622,42 @@
  		return false;
  	},
  
@@ -58,7 +58,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
  		let state = null;
 --- a/root/usr/share/firewall4/templates/ruleset.uc	2026-07-01 09:54:35.813882416 +0300
 +++ b/root/usr/share/firewall4/templates/ruleset.uc	2026-07-01 09:55:01.833025066 +0300
-@@ -469,4 +469,31 @@
+@@ -475,4 +475,31 @@
  	}
  {% fw4.includes('table-append') %}
  }
