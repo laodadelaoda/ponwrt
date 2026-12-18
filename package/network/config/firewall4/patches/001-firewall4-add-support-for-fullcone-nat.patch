@@ -191,7 +191,7 @@ Renew: ZiMing Mo <msylgj@immortalwrt.org>
 @@ -2405,11 +2461,24 @@ return {
  		zone.related_subnets = related_subnets;
  		zone.related_physdevs = related_physdevs;
-		zone.related_l3devs = related_l3devs;
+ 		zone.related_l3devs = related_l3devs;
  
 -		if (zone.masq || zone.masq6)
 +		if (zone.masq) {
