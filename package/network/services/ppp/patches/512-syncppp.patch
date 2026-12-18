@@ -39,7 +39,7 @@
      tls.h \
      tdb.h
  
-@@ -81,6 +82,7 @@ pppd_SOURCES = \
+@@ -80,6 +81,7 @@ pppd_SOURCES = \
      event-handler.c \
      options.c \
      session.c \
@@ -47,7 +47,7 @@
      tty.c \
      upap.c \
      utils.c
-@@ -92,7 +94,7 @@ nodist_pppd_include_HEADERS = \
+@@ -90,7 +92,7 @@ nodist_pppd_include_HEADERS = \
  
  pppd_CPPFLAGS = -DSYSCONFDIR=\"${sysconfdir}\" -DPPPD_RUNTIME_DIR='"@PPPD_RUNTIME_DIR@"' -DPPPD_LOGFILE_DIR='"@PPPD_LOGFILE_DIR@"'
  pppd_LDFLAGS =
