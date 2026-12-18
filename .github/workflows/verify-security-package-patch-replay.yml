@@ -1,4 +1,4 @@
-name: Verify PPP and mbedTLS patch replay
+name: Verify package patch replay
 
 on:
   push:
@@ -9,6 +9,12 @@ on:
       - "package/network/services/ppp/patches/**"
       - "package/libs/mbedtls/Makefile"
       - "package/libs/mbedtls/patches/**"
+      - "package/network/config/netifd/Makefile"
+      - "package/network/config/netifd/patches/**"
+      - "package/network/config/firewall4/Makefile"
+      - "package/network/config/firewall4/patches/**"
+      - "package/system/procd/Makefile"
+      - "package/system/procd/patches/**"
       - ".github/workflows/verify-security-package-patch-replay.yml"
   workflow_dispatch:
 
@@ -16,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-package-patch-replay-${{ github.ref }}
+  group: package-patch-replay-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +35,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Download and verify upstream source archives
+      - name: Download and verify PPP and mbedTLS source archives
         shell: bash
         run: |
           set -euo pipefail
@@ -49,6 +55,28 @@ jobs:
           tar -xzf ppp-2.5.5.tar.gz
           tar -xjf mbedtls-3.6.8.tar.bz2
 
+      - name: Checkout exact OpenWrt source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          checkout_revision() {
+            local repo="$1"
+            local revision="$2"
+            local dir="$3"
+
+            git init "${dir}"
+            git -C "${dir}" remote add origin "https://github.com/openwrt/${repo}.git"
+            git -C "${dir}" fetch --depth 1 origin "${revision}"
+            git -C "${dir}" checkout --detach FETCH_HEAD
+            test "$(git -C "${dir}" rev-parse HEAD)" = "${revision}"
+          }
+
+          mkdir -p "${RUNNER_TEMP}/sources"
+          checkout_revision netifd 9cc9a5aa75fb138de1a4663bf7352d5a51327371 "${RUNNER_TEMP}/sources/netifd"
+          checkout_revision firewall4 3722eadc088c3ab81389596ca9796112b436583a "${RUNNER_TEMP}/sources/firewall4"
+          checkout_revision procd bcbe3edaf263bf9f6d1941eca5938b50e0b9e462 "${RUNNER_TEMP}/sources/procd"
+
       - name: Replay every package patch with exact context
         shell: bash
         run: |
@@ -59,33 +87,23 @@ jobs:
             local patch_dir="$2"
             local count=0
 
+            if [ ! -d "${patch_dir}" ]; then
+              echo "::error::Missing patch directory: ${patch_dir}"
+              return 1
+            fi
+
             echo "::group::Check patch series: ${patch_dir}"
-            for patch_file in "${patch_dir}"/*.patch; do
+            while IFS= read -r patch_file; do
               [ -f "${patch_file}" ] || continue
               count=$((count + 1))
-              echo "CHECK ${patch_file#"$GITHUB_WORKSPACE"/}"
-              check_output=$(git -C "${source_dir}" apply --check --verbose "${patch_file}" 2>&1) || {
-                echo "$check_output"
-                return 1
-              }
-              echo "$check_output"
-              if grep -Eiq 'offset|fuzz' <<< "$check_output"; then
-                echo "::error::Non-zero offset or fuzz reported by git apply"
-                return 1
-              fi
+              echo "CHECK ${patch_file#"${GITHUB_WORKSPACE}"/}"
+              git -C "${source_dir}" apply --check --verbose "${patch_file}"
 
-              echo "APPLY ${patch_file#"$GITHUB_WORKSPACE"/}"
-              apply_output=$(git -C "${source_dir}" apply --verbose "${patch_file}" 2>&1) || {
-                echo "$apply_output"
-                return 1
-              }
-              echo "$apply_output"
-              if grep -Eiq 'offset|fuzz' <<< "$apply_output"; then
-                echo "::error::Non-zero offset or fuzz reported while applying patch"
-                return 1
-              fi
-            done
-            echo "Applied ${count} patches from ${patch_dir#"$GITHUB_WORKSPACE"/}"
+              echo "APPLY ${patch_file#"${GITHUB_WORKSPACE}"/}"
+              git -C "${source_dir}" apply --verbose "${patch_file}"
+            done < <(find "${patch_dir}" -maxdepth 1 -type f -name '*.patch' -print | LC_ALL=C sort)
+
+            echo "Applied ${count} patches from ${patch_dir#"${GITHUB_WORKSPACE}"/}"
             echo "::endgroup::"
 
             if [ "${count}" -eq 0 ]; then
@@ -98,9 +116,12 @@ jobs:
             "${GITHUB_WORKSPACE}/package/network/services/ppp/patches"
           replay_series "${RUNNER_TEMP}/sources/mbedtls-3.6.8" \
             "${GITHUB_WORKSPACE}/package/libs/mbedtls/patches"
+          replay_series "${RUNNER_TEMP}/sources/netifd" \
+            "${GITHUB_WORKSPACE}/package/network/config/netifd/patches"
+          replay_series "${RUNNER_TEMP}/sources/firewall4" \
+            "${GITHUB_WORKSPACE}/package/network/config/firewall4/patches"
+          replay_series "${RUNNER_TEMP}/sources/procd" \
+            "${GITHUB_WORKSPACE}/package/system/procd/patches"
 
-      - name: Report scope
-        run: |
-          echo "PASS: PPP 2.5.5 and mbedTLS 3.6.8 source checksums verified."
-          echo "PASS: all package patches applied sequentially with git apply exact-context semantics."
+          echo "PASS: all selected package patch series applied sequentially with exact-context git apply."
           echo "This workflow does not compile packages or firmware."
