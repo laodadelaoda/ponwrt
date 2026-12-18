@@ -15,6 +15,12 @@ on:
       - "package/network/config/firewall4/patches/**"
       - "package/system/procd/Makefile"
       - "package/system/procd/patches/**"
+      - "package/utils/busybox/Makefile"
+      - "package/utils/busybox/patches/**"
+      - "package/network/services/dnsmasq/Makefile"
+      - "package/network/services/dnsmasq/patches/**"
+      - "package/network/services/dropbear/Makefile"
+      - "package/network/services/dropbear/patches/**"
       - ".github/workflows/verify-security-package-patch-replay.yml"
   workflow_dispatch:
 
@@ -35,12 +41,27 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Download and verify PPP and mbedTLS source archives
+      - name: Download and verify package source archives
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/sources"
           cd "${RUNNER_TEMP}/sources"
+
+          curl --fail --location --retry 3 \
+            https://www.busybox.net/downloads/busybox-1.38.0.tar.bz2 \
+            -o busybox-1.38.0.tar.bz2
+          echo "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2  busybox-1.38.0.tar.bz2" | sha256sum --check
+
+          curl --fail --location --retry 3 \
+            https://thekelleys.org.uk/dnsmasq/dnsmasq-2.93.tar.xz \
+            -o dnsmasq-2.93.tar.xz
+          echo "0c00d4e5c97c8306e5fb932b348b34269c9c29a0e7df0e8e82958b407092bc19  dnsmasq-2.93.tar.xz" | sha256sum --check
+
+          curl --fail --location --retry 3 \
+            https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.95.tar.bz2 \
+            -o dropbear-2026.95.tar.bz2
+          echo "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36  dropbear-2026.95.tar.bz2" | sha256sum --check
 
           curl --fail --location --retry 3 \
             https://download.samba.org/pub/ppp/ppp-2.5.5.tar.gz \
@@ -52,6 +73,9 @@ jobs:
             -o mbedtls-3.6.8.tar.bz2
           echo "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b  mbedtls-3.6.8.tar.bz2" | sha256sum --check
 
+          tar -xjf busybox-1.38.0.tar.bz2
+          tar -xJf dnsmasq-2.93.tar.xz
+          tar -xjf dropbear-2026.95.tar.bz2
           tar -xzf ppp-2.5.5.tar.gz
           tar -xjf mbedtls-3.6.8.tar.bz2
 
@@ -112,6 +136,12 @@ jobs:
             fi
           }
 
+          replay_series "${RUNNER_TEMP}/sources/busybox-1.38.0" \
+            "${GITHUB_WORKSPACE}/package/utils/busybox/patches"
+          replay_series "${RUNNER_TEMP}/sources/dnsmasq-2.93" \
+            "${GITHUB_WORKSPACE}/package/network/services/dnsmasq/patches"
+          replay_series "${RUNNER_TEMP}/sources/dropbear-2026.95" \
+            "${GITHUB_WORKSPACE}/package/network/services/dropbear/patches"
           replay_series "${RUNNER_TEMP}/sources/ppp-2.5.5" \
             "${GITHUB_WORKSPACE}/package/network/services/ppp/patches"
           replay_series "${RUNNER_TEMP}/sources/mbedtls-3.6.8" \
