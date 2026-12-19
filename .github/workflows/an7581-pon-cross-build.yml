@@ -69,6 +69,75 @@ jobs:
           cp configs/an7581.config .config
           cat configs/nokia_xg-040g-md-ubi.config >> .config
           make defconfig
+          # Keep this userspace/kernel package validation away from the boot chain.
+          sed -i \
+            -e 's/^CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md=y$/# CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md is not set/' \
+            -e 's/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2=y$/# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2 is not set/' \
+            -e 's/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31=y$/# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31 is not set/' .config
+          grep -E '^# CONFIG_PACKAGE_(u-boot-an7581_nokia_xg-040g-md|trusted-firmware-a-an7581-bl2|trusted-firmware-a-an7581-bl31) is not set          grep -q '^CONFIG_TARGET_airoha=y' .config
+          grep -q '^CONFIG_TARGET_airoha_an7581=y' .config
+          grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
+          grep -E 'CONFIG_PACKAGE_(kmod-airoha-pon-frontend|kmod-airoha-en7572|kmod-airoha-xpon|airoha-pond)=' .config
+
+      - name: Verify the userspace and driver Netlink ABI contract
+        run: |
+          test "$(grep -c 'XPON_FRONTEND_TEMPERATURE_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h)" -eq 1
+          grep -q 'XPON_FRONTEND_VOLTAGE_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_TX_BIAS_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_TX_POWER_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_RX_POWER_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_ALARM_FLAGS_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_WARNING_FLAGS_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'const XPON_ATTR_FRONTEND: u16 = 5;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TEMPERATURE_8472: u16 = 4;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_VOLTAGE_8472: u16 = 5;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TX_BIAS_8472: u16 = 6;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TX_POWER_8472: u16 = 7;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_RX_POWER_8472: u16 = 8;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q '("alarm_flags_8472", StatusKind::U32)' feeds/pon_userspace/airoha-ponctl/src/src/netlink.rs
+          grep -q '("warning_flags_8472", StatusKind::U32)' feeds/pon_userspace/airoha-ponctl/src/src/netlink.rs
+          grep -q 'FRONTEND_FIELDS\[8\].0, "alarm_flags_8472"' feeds/pon_userspace/airoha-ponctl/src/src/netlink.rs
+          grep -q 'FRONTEND_FIELDS\[9\].0, "warning_flags_8472"' feeds/pon_userspace/airoha-ponctl/src/src/netlink.rs
+          if grep -Eq 'TX_READY|tx_path_ready|tx_ready_state' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs; then
+            echo 'Unexpected TX readiness decoder found; review ABI before build.'
+            exit 1
+          fi
+
+      - name: Build OpenWrt host tools and AN7581 target toolchain
+        run: |
+          make tools/install V=s
+          test -x staging_dir/host/bin/libdeflate-gzip
+          make toolchain/install V=s
+
+      - name: Build AN7581 Linux kernel
+        run: |
+          mkdir -p build-logs
+          set -o pipefail
+          make target/linux/compile V=s 2>&1 | tee build-logs/target-linux.log
+
+      - name: Build all selected AN7581 packages
+        run: |
+          mkdir -p build-logs
+          set +e
+          set -o pipefail
+          make package/compile V=s 2>&1 | tee build-logs/package-compile.log
+          status=${PIPESTATUS[0]}
+          grep -F 'ERROR: package/' build-logs/package-compile.log > build-logs/package-summary.log || true
+          exit "$status"
+
+      - name: Upload target packages and build metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: an7581-pon-cross-build
+          path: |
+            bin/targets/airoha/an7581/packages/
+            bin/packages/aarch64_cortex-a53/
+            feeds-revisions.txt
+            build-logs/
+          if-no-files-found: warn
+          retention-days: 14
+ .config
           grep -q '^CONFIG_TARGET_airoha=y' .config
           grep -q '^CONFIG_TARGET_airoha_an7581=y' .config
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
