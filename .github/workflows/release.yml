@@ -101,7 +101,28 @@ jobs:
         run: make download -j"$(nproc)"
 
       - name: Build ${{ matrix.target }}
-        run: make -j"$(nproc)"
+        shell: bash
+        run: |
+          set +e
+          make -j"$(nproc)"
+          build_rc=$?
+          if [ "$build_rc" -ne 0 ]; then
+            echo "Full build failed (exit $build_rc); collecting verbose target/linux/install diagnostics."
+            set -o pipefail
+            make -j1 V=s target/linux/install 2>&1 | tee "target-linux-install-${{ matrix.target }}.log"
+            diagnostic_rc=${PIPESTATUS[0]}
+            echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=$diagnostic_rc"
+            exit "$build_rc"
+          fi
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ponwrt-${{ matrix.target }}-failure-diagnostics
+          path: target-linux-install-${{ matrix.target }}.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Pack ${{ matrix.target }}
         run: |
