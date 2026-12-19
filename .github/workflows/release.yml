@@ -104,20 +104,25 @@ jobs:
         id: build
         run: make -j"$(nproc)"
 
-      - name: Diagnose kernel headers failure
+      - name: Diagnose target linux install failure
         if: failure() && steps.build.outcome == 'failure'
+        shell: bash
         run: |
+          set +e
           set -o pipefail
-          make -j1 V=s toolchain/kernel-headers/compile 2>&1 | tee kernel-headers-diagnostic.log
+          make -j1 V=s target/linux/install 2>&1 | tee target-linux-install-diagnostic.log
+          diagnostic_rc=${PIPESTATUS[0]}
+          echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=${diagnostic_rc}" | tee -a target-linux-install-diagnostic.log
+          exit "${diagnostic_rc}"
 
-      - name: Upload kernel headers diagnostic
+      - name: Upload target linux install diagnostic
         if: always() && steps.build.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-headers-diagnostic-${{ matrix.target }}
-          path: kernel-headers-diagnostic.log
-          if-no-files-found: ignore
-          retention-days: 7
+          name: target-linux-install-diagnostic-${{ matrix.target }}
+          path: target-linux-install-diagnostic.log
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Pack ${{ matrix.target }}
         run: |
