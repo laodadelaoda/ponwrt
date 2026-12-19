@@ -46,8 +46,8 @@ jobs:
 
       - name: Pin PON feeds to reviewed source revisions
         run: |
-          sed -i '/^src-git pon_drivers /c\src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git^47ad31349807099cf84c8ca9fb1a3f10120ef9ee' feeds.conf.default
-          sed -i '/^src-git pon_userspace /c\src-git pon_userspace https://github.com/laodadelaoda/openwrt-pon-userspace.git^3f0a48daf22d73aadc5ce48e265cd16a97a4dc8f' feeds.conf.default
+          sed -i '/^src-git pon_drivers /c\\src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git^47ad31349807099cf84c8ca9fb1a3f10120ef9ee' feeds.conf.default
+          sed -i '/^src-git pon_userspace /c\\src-git pon_userspace https://github.com/laodadelaoda/openwrt-pon-userspace.git^3f0a48daf22d73aadc5ce48e265cd16a97a4dc8f' feeds.conf.default
           grep '^src-git pon_' feeds.conf.default
 
       - name: Update and install feeds
@@ -82,6 +82,12 @@ jobs:
             echo 'Unexpected TX readiness decoder found; review ABI before build.'
             exit 1
           fi
+
+      - name: Build OpenWrt host tools and AN7581 target toolchain
+        run: |
+          make tools/install V=s
+          test -x staging_dir/host/bin/libdeflate-gzip
+          make toolchain/install V=s
 
       - name: Build Airoha frontend kernel modules for AN7581
         run: make package/feeds/pon_drivers/airoha-pon-frontends/compile V=s
