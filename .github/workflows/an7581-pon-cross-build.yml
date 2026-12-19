@@ -121,15 +121,14 @@ jobs:
           exit "$status"
 
       - name: Upload target packages and build metadata
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: an7581-pon-cross-build
           path: |
             bin/targets/airoha/an7581/packages/
-            bin/packages/aarch64_cortex-a53/pon_drivers/
             bin/packages/aarch64_cortex-a53/
-          feeds-revisions.txt
-          build-logs/
+            feeds-revisions.txt
+            build-logs/
           if-no-files-found: warn
-        if: always()
           retention-days: 14
