@@ -1,0 +1,27 @@
+From: Christian Marangi <ansuelsmth@gmail.com>
+Subject: [PATCH] dt-bindings: i2c: mt7621: document AN7581 compatible
+
+Document the Airoha AN7581-specific compatible string used by the
+shared MT7621/Airoha I2C controller driver.
+
+Acked-by: Rob Herring (Arm) <robh@kernel.org>
+Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+---
+ Documentation/devicetree/bindings/i2c/mediatek,mt7621-i2c.yaml | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+--- a/Documentation/devicetree/bindings/i2c/mediatek,mt7621-i2c.yaml
++++ b/Documentation/devicetree/bindings/i2c/mediatek,mt7621-i2c.yaml
+@@ -14,7 +14,9 @@ allOf:
+ 
+ properties:
+   compatible:
+-    const: mediatek,mt7621-i2c
++    enum:
++      - airoha,an7581-i2c
++      - mediatek,mt7621-i2c
+ 
+   reg:
+     maxItems: 1
+--
+2.55.0
