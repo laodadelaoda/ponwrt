@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: an7581-pon-cross-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   cross-build:
