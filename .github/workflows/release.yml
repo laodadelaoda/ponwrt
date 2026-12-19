@@ -101,7 +101,23 @@ jobs:
         run: make download -j"$(nproc)"
 
       - name: Build ${{ matrix.target }}
+        id: build
         run: make -j"$(nproc)"
+
+      - name: Diagnose kernel headers failure
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          set -o pipefail
+          make -j1 V=s toolchain/kernel-headers/compile 2>&1 | tee kernel-headers-diagnostic.log
+
+      - name: Upload kernel headers diagnostic
+        if: always() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-headers-diagnostic-${{ matrix.target }}
+          path: kernel-headers-diagnostic.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Pack ${{ matrix.target }}
         run: |
