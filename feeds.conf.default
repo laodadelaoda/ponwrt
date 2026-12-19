@@ -3,8 +3,8 @@ src-git luci https://github.com/immortalwrt/luci.git
 src-git routing https://github.com/openwrt/routing.git
 src-git telephony https://github.com/openwrt/telephony.git
 src-git video https://github.com/openwrt/video.git
-src-git pon_drivers https://github.com/laodadelaoda/openwrt-pon-drivers.git^e4a43262a7dbf9abe269e5661e81dc302a37d822
-src-git pon_userspace https://github.com/laodadelaoda/openwrt-pon-userspace.git^20943fde948b4a49fe00e3edb4f35f8144008d66
+src-git pon_drivers https://github.com/laodadelaoda/openwrt-pon-drivers.git^860be7e88d5fed5cf3d57e0ae3b27b2400cc2883
+src-git pon_userspace https://github.com/laodadelaoda/openwrt-pon-userspace.git^3f0a48daf22d73aadc5ce48e265cd16a97a4dc8f
 #src-git targets https://github.com/openwrt/targets.git
 #src-git oldpackages http://git.openwrt.org/packages.git
 #src-link custom /usr/src/openwrt/custom-feed
