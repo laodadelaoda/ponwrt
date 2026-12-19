@@ -1,0 +1,73 @@
+diff --git a/drivers/crypto/inside-secure/eip93/eip93-cipher.h b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
+--- a/drivers/crypto/inside-secure/eip93/eip93-cipher.h
++++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.h
+@@ -9,6 +9,11 @@
+ #define _EIP93_CIPHER_H_
+ 
+ #include "eip93-main.h"
++#include <crypto/skcipher.h>
++#include <crypto/aead.h>
++#include <linux/gfp_types.h>
++#include <linux/build_bug.h>
++#include "eip93-regs.h"
+ 
+ struct eip93_crypto_ctx {
+ 	struct eip93_device		*eip93;
+@@ -16,12 +21,15 @@
+ 	struct sa_record		*sa_record;
+ 	u32				sa_nonce;
+ 	int				blksize;
+-	dma_addr_t			sa_record_base;
+ 	/* AEAD specific */
+ 	unsigned int			authsize;
+-	unsigned int			assoclen;
+-	bool				set_assoc;
+ 	enum eip93_alg_type		type;
++	struct crypto_skcipher		*fallback;
++	bool				fallback_key_valid;
++	unsigned int			fallback_max_len;
++	struct crypto_aead		*fallback_aead;
++	bool				fallback_aead_key_valid;
++	unsigned int			aead_fallback_max_len;
+ };
+ 
+ struct eip93_cipher_reqctx {
+@@ -32,7 +40,9 @@
+ 	unsigned int			textsize;
+ 	unsigned int			assoclen;
+ 	unsigned int			authsize;
++	struct sa_record		sa_record __aligned(CRYPTO_DMA_ALIGN);
+ 	dma_addr_t			sa_record_base;
++	bool				sa_record_mapped;
+ 	struct sa_state			*sa_state;
+ 	dma_addr_t			sa_state_base;
+ 	struct eip93_descriptor		*cdesc;
+@@ -42,10 +52,27 @@
+ 	int				dst_nents;
+ 	struct sa_state			*sa_state_ctr;
+ 	dma_addr_t			sa_state_ctr_base;
++	union {
++		struct skcipher_request	fallback_req;
++		struct aead_request	fallback_aead_req;
++	};
+ };
++
++/* The embedded fallback request and its context must occupy one tail. */
++static_assert(__alignof__(struct eip93_cipher_reqctx) >= CRYPTO_DMA_ALIGN);
++static_assert(offsetof(struct eip93_cipher_reqctx, fallback_req) +
++	      sizeof(struct skcipher_request) <=
++	      sizeof(struct eip93_cipher_reqctx));
++static_assert(offsetof(struct eip93_cipher_reqctx, fallback_aead_req) +
++	      sizeof(struct aead_request) <=
++	      sizeof(struct eip93_cipher_reqctx));
+ 
+-int check_valid_request(struct eip93_cipher_reqctx *rctx);
++int check_valid_request(struct eip93_cipher_reqctx *rctx, gfp_t gfp);
+ 
++void eip93_cleanup_sg_copies(struct eip93_cipher_reqctx *rctx,
++			     struct scatterlist *reqsrc,
++			     struct scatterlist *reqdst);
++
+ void eip93_unmap_dma(struct eip93_device *eip93, struct eip93_cipher_reqctx *rctx,
+ 		     struct scatterlist *reqsrc, struct scatterlist *reqdst);
+ 
