@@ -1,0 +1,98 @@
+name: AN7581 PON userspace and driver cross-build
+run-name: AN7581 PON cross-build (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: an7581-pon-cross-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cross-build:
+    name: AN7581 AArch64 package build and ABI checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout PonWrt source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build p7zip-full patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
+
+      - name: Pin PON feeds to reviewed source revisions
+        run: |
+          sed -i '/^src-git pon_drivers /c\src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git^47ad31349807099cf84c8ca9fb1a3f10120ef9ee' feeds.conf.default
+          sed -i '/^src-git pon_userspace /c\src-git pon_userspace https://github.com/laodadelaoda/openwrt-pon-userspace.git^3f0a48daf22d73aadc5ce48e265cd16a97a4dc8f' feeds.conf.default
+          grep '^src-git pon_' feeds.conf.default
+
+      - name: Update and install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure Nokia XG-040G-MD AN7581
+        run: |
+          cp configs/an7581.config .config
+          cat configs/nokia_xg-040g-md-ubi.config >> .config
+          make defconfig
+          grep -q '^CONFIG_TARGET_airoha=y' .config
+          grep -q '^CONFIG_TARGET_airoha_an7581=y' .config
+          grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
+          grep -E 'CONFIG_PACKAGE_(kmod-airoha-pon-frontend|kmod-airoha-en7572|kmod-airoha-xpon|airoha-pond)=' .config
+
+      - name: Verify the userspace and driver Netlink ABI contract
+        run: |
+          test "$(grep -c 'XPON_FRONTEND_TEMPERATURE_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h)" -eq 1
+          grep -q 'XPON_FRONTEND_VOLTAGE_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_TX_BIAS_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_TX_POWER_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'XPON_FRONTEND_RX_POWER_8472' feeds/pon_drivers/airoha-xpon/src/airoha-xpon-netlink.h
+          grep -q 'const XPON_ATTR_FRONTEND: u16 = 5;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TEMPERATURE_8472: u16 = 4;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_VOLTAGE_8472: u16 = 5;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TX_BIAS_8472: u16 = 6;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_TX_POWER_8472: u16 = 7;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          grep -q 'const FRONTEND_RX_POWER_8472: u16 = 8;' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs
+          if grep -Eq 'TX_READY|tx_path_ready|tx_ready_state' feeds/pon_userspace/airoha-pon-daemons/src/src/oam/optics.rs; then
+            echo 'Unexpected TX readiness decoder found; review ABI before build.'
+            exit 1
+          fi
+
+      - name: Build Airoha frontend kernel modules for AN7581
+        run: |
+          make package/feeds/pon_drivers/airoha-pon-frontend/compile V=s
+          make package/feeds/pon_drivers/airoha-en7572/compile V=s
+
+      - name: Build xPON kernel module for AN7581
+        run: make package/feeds/pon_drivers/airoha-xpon/compile V=s
+
+      - name: Build Rust OAM/OMCI daemon for AN7581
+        run: make package/feeds/pon_userspace/airoha-pon-daemons/compile V=s
+
+      - name: Upload target packages and build metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: an7581-pon-cross-build
+          path: |
+            bin/targets/airoha/an7581/packages/
+            bin/packages/aarch64_cortex-a53/pon_drivers/
+            bin/packages/aarch64_cortex-a53/pon_userspace/
+          if-no-files-found: warn
+          retention-days: 14
