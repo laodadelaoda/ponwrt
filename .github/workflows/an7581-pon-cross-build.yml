@@ -2,6 +2,14 @@ name: AN7581 PON userspace and driver cross-build
 run-name: AN7581 PON cross-build (${{ github.ref_name }})
 
 on:
+  push:
+    branches:
+      - fix/an7581-i2c-compatible
+    paths:
+      - '.github/workflows/an7581-pon-cross-build.yml'
+      - 'configs/an7581.config'
+      - 'configs/nokia_xg-040g-md-ubi.config'
+      - 'feeds.conf.default'
   workflow_dispatch:
 
 permissions:
