@@ -84,9 +84,7 @@ jobs:
           fi
 
       - name: Build Airoha frontend kernel modules for AN7581
-        run: |
-          make package/feeds/pon_drivers/airoha-pon-frontend/compile V=s
-          make package/feeds/pon_drivers/airoha-en7572/compile V=s
+        run: make package/feeds/pon_drivers/airoha-pon-frontends/compile V=s
 
       - name: Build xPON kernel module for AN7581
         run: make package/feeds/pon_drivers/airoha-xpon/compile V=s
