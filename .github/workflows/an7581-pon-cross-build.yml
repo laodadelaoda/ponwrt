@@ -69,12 +69,17 @@ jobs:
           cp configs/an7581.config .config
           cat configs/nokia_xg-040g-md-ubi.config >> .config
           make defconfig
-          # Keep this userspace/kernel package validation away from the boot chain.
-          sed -i \
-            -e 's/^CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md=y$/# CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md is not set/' \
-            -e 's/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2=y$/# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2 is not set/' \
-            -e 's/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31=y$/# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31 is not set/' .config
-          grep -E '^# CONFIG_PACKAGE_(u-boot-an7581_nokia_xg-040g-md|trusted-firmware-a-an7581-bl2|trusted-firmware-a-an7581-bl31) is not set          grep -q '^CONFIG_TARGET_airoha=y' .config
+          # Exclude U-Boot and TF-A: this job validates software packages, not the boot chain.
+          sed -i '/^CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md=y$/d' .config
+          sed -i '/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2=y$/d' .config
+          sed -i '/^CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31=y$/d' .config
+          printf '%s\n' '# CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md is not set' >> .config
+          printf '%s\n' '# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2 is not set' >> .config
+          printf '%s\n' '# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31 is not set' >> .config
+          grep -q '^# CONFIG_PACKAGE_u-boot-an7581_nokia_xg-040g-md is not set$' .config
+          grep -q '^# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl2 is not set$' .config
+          grep -q '^# CONFIG_PACKAGE_trusted-firmware-a-an7581-bl31 is not set$' .config
+          grep -q '^CONFIG_TARGET_airoha=y' .config
           grep -q '^CONFIG_TARGET_airoha_an7581=y' .config
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
           grep -E 'CONFIG_PACKAGE_(kmod-airoha-pon-frontend|kmod-airoha-en7572|kmod-airoha-xpon|airoha-pond)=' .config
