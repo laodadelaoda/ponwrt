@@ -141,7 +141,7 @@ jobs:
 
           # Disable every device profile for this SoC, then enable only the
           # selected profile. This prevents Image/Build from emitting all boards.
-          sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/s/=y$/ is not set/" .config
+          sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
 
