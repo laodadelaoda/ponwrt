@@ -1,0 +1,56 @@
+name: EIP93 patch recheck
+on:
+  push:
+    branches:
+      - fix/eip93-scu-reset-20261220
+    paths:
+      - .github/workflows/eip93-patch-recheck.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  patch-recheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Install dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential bison flex gawk gettext git libelf-dev libncurses-dev libssl-dev python3 python3-dev rsync unzip wget zstd device-tree-compiler
+      - name: Configure AN7581
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          printf 'CONFIG_DEVEL=y\n' > .config.diag
+          ./scripts/kconfig.pl + + configs/an7581.config configs/release.config .config.diag > .config
+          make defconfig
+      - name: Download sources
+        run: make download -j"$(nproc)"
+      - name: Apply patch queue and save log
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          make target/linux/prepare V=s 2>&1 | tee eip93-prepare.log
+          status=${PIPESTATUS[0]}
+          set -e
+          mkdir -p eip93-context
+          find build_dir -type f \( -path '*/drivers/crypto/inside-secure/eip93/eip93-main.c' -o -path '*/drivers/crypto/inside-secure/eip93/eip93-main.c.rej' \) -exec cp --parents {} eip93-context/ \; || true
+          printf 'prepare_exit_status=%s\n' "$status" > eip93-context/status.txt
+          exit "$status"
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eip93-patch-recheck
+          path: |
+            eip93-prepare.log
+            eip93-context/
+          if-no-files-found: warn
+          retention-days: 14
