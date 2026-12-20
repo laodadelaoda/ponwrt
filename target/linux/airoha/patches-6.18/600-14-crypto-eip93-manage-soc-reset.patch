@@ -71,7 +71,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 +	reset_control_assert(data);
 +}
 +
-@@ -411,6 +417,7 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+@@ -411,5 +417,6 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
  	struct eip93_device *eip93;
