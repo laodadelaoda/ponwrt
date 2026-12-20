@@ -73,14 +73,17 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
  static int eip93_crypto_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
-@@ -411,5 +417,6 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+@@ -442,8 +448,9 @@
+ static int eip93_crypto_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
  	struct eip93_device *eip93;
 +	struct reset_control *rst;
  	u32 ver, algo_flags;
  	int ret;
-@@ -425,7 +432,23 @@
+ 
+ 	eip93 = devm_kzalloc(dev, sizeof(*eip93), GFP_KERNEL);
+@@ -460,7 +467,23 @@
  	if (IS_ERR(eip93->base))
  		return PTR_ERR(eip93->base);
  
