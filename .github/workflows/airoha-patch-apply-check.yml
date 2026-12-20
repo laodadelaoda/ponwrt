@@ -1,0 +1,75 @@
+name: Airoha Linux 6.18 patch queue check
+run-name: Airoha patch queue check (${{ github.ref_name }})
+
+on:
+  push:
+    branches:
+      - fix/eip93-scu-reset-20261220
+    paths:
+      - .github/workflows/airoha-patch-apply-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airoha-patch-apply-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  patch-apply:
+    name: Apply complete Airoha kernel patch queue (fuzz 0)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install patch preparation dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bison flex gawk gettext git libelf-dev libncurses-dev \
+            libssl-dev python3 python3-dev rsync unzip wget zstd device-tree-compiler
+
+      - name: Install feeds and configure AN7581
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          printf 'CONFIG_DEVEL=y\n' > .config.patchcheck
+          ./scripts/kconfig.pl + + configs/an7581.config configs/release.config .config.patchcheck > .config
+          make defconfig
+          grep -q '^CONFIG_TARGET_airoha=y$' .config
+          grep -q '^CONFIG_TARGET_airoha_an7581=y$' .config
+
+      - name: Download kernel and required sources
+        run: make download -j"$(nproc)"
+
+      - name: Apply all kernel patch layers with zero fuzz
+        shell: bash
+        env:
+          PATCH: patch --fuzz=0
+        run: |
+          set -o pipefail
+          make target/linux/prepare V=s 2>&1 | tee airoha-patch-apply.log
+          if grep -Eiq 'with fuzz [1-9]|Hunk .* FAILED|malformed patch|Patch failed|rejecting file|Reversed (or previously applied)' airoha-patch-apply.log; then
+            echo "Patch application failed or non-zero fuzz/reject diagnostics were found." >&2
+            exit 1
+          fi
+          grep -F '600-14-crypto-eip93-manage-soc-reset.patch' airoha-patch-apply.log
+          grep -F '600-13-ARM-dts-airoha-update-EN7523-dtsi-to-support-resets.patch' airoha-patch-apply.log
+          grep -F '600-08-clk-en7523-add-support-for-probing-SCU-child.patch' airoha-patch-apply.log
+          echo "Patch preparation completed with PATCH=patch --fuzz=0; no kernel compilation was run."
+
+      - name: Upload patch application log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: airoha-linux-6.18-patch-apply-log
+          path: airoha-patch-apply.log
+          if-no-files-found: warn
+          retention-days: 14
