@@ -61,7 +61,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
  #include <linux/spinlock.h>
  #include <crypto/aes.h>
  #include <crypto/ctr.h>
-@@ -408,3 +409,8 @@ static void eip93_cleanup(struct eip93_device *eip93)
+@@ -439,6 +440,11 @@
  	idr_destroy(&eip93->ring->crypto_async_idr);
  }
  
@@ -70,6 +70,9 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 +	reset_control_assert(data);
 +}
 +
+ static int eip93_crypto_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
 @@ -411,5 +417,6 @@ static int eip93_crypto_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
