@@ -9,8 +9,7 @@ Acquire and deassert the reset when described by firmware, and assert it
 again on driver teardown. Keep the reset optional because the same driver
 also supports platforms such as MT7621 that do not provide this reset.
 
-Describe the reset in the AN7581 device tree and extend the EIP93 binding.
-Also add the Airoha-specific compatible already documented by the binding.
+Extend the EIP93 binding to describe the optional reset used by AN7581.
 
 ---
  Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml | 17 +++++++++++++++++
