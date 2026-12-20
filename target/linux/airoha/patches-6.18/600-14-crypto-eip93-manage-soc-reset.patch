@@ -1,0 +1,106 @@
+Subject: [PATCH] crypto: eip93: manage the optional SoC reset
+
+The EIP93 platform driver initializes the engine's internal processing
+engine and ring resets, but does not release the enclosing SoC crypto
+reset. On Airoha EN7581 this leaves the block dependent on firmware having
+already deasserted EN7581_CRYPTO_RST.
+
+Acquire and deassert the reset when described by firmware, and assert it
+again on driver teardown. Keep the reset optional because the same driver
+also supports platforms such as MT7621 that do not provide this reset.
+
+Describe the reset in the AN7581 device tree and extend the EIP93 binding.
+Also add the Airoha-specific compatible already documented by the binding.
+
+---
+ Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml | 17 +++++++++++++++++
+ drivers/crypto/inside-secure/eip93/eip93-main.c                           | 23 +++++++++++++++++++++++
+ 2 files changed, 40 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml b/Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml
+--- a/Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml
++++ b/Documentation/devicetree/bindings/crypto/inside-secure,safexcel-eip93.yaml
+@@ -48,6 +48,15 @@ properties:
+   interrupts:
+     maxItems: 1
+ 
++  resets:
++    maxItems: 1
++
++  reset-names:
++    minItems: 1
++    maxItems: 1
++    items:
++      - const: crypto
++
+ required:
+   - compatible
+   - reg
+@@ -56,6 +65,14 @@
+ 
+ additionalProperties: false
+ 
++allOf:
++  - if:
++      required:
++        - resets
++    then:
++      required:
++        - reset-names
++
+ examples:
+   - |
+     #include <dt-bindings/interrupt-controller/arm-gic.h>
+diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
+--- a/drivers/crypto/inside-secure/eip93/eip93-main.c
++++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
+@@ -14,6 +14,7 @@
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
++#include <linux/reset.h>
+ #include <linux/spinlock.h>
+ #include <crypto/aes.h>
+ #include <crypto/ctr.h>
+@@ -408,3 +409,8 @@ static void eip93_cleanup(struct eip93_device *eip93)
+ 	idr_destroy(&eip93->ring->crypto_async_idr);
+ }
+ 
++static void eip93_reset_assert(void *data)
++{
++	reset_control_assert(data);
++}
++
+@@ -411,6 +417,7 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+ 	struct eip93_device *eip93;
++	struct reset_control *rst;
+ 	u32 ver, algo_flags;
+ 	int ret;
+@@ -425,6 +432,22 @@
+ 	if (IS_ERR(eip93->base))
+ 		return PTR_ERR(eip93->base);
+ 
++	rst = devm_reset_control_get_optional_exclusive(dev, "crypto");
++	if (IS_ERR(rst))
++		return dev_err_probe(dev, PTR_ERR(rst),
++				     "failed to get reset\n");
++
++	if (rst) {
++		ret = reset_control_deassert(rst);
++		if (ret)
++			return dev_err_probe(dev, ret,
++					     "failed to deassert reset\n");
++
++		ret = devm_add_action_or_reset(dev, eip93_reset_assert, rst);
++		if (ret)
++			return ret;
++	}
++
+ 	eip93->irq = platform_get_irq(pdev, 0);
+ 	if (eip93->irq < 0)
+ 		return eip93->irq;
+ 
+-- 
+2.0.0
