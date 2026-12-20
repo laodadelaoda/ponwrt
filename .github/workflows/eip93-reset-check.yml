@@ -1,0 +1,103 @@
+name: EIP93 AN7581 reset validation
+run-name: EIP93 reset validation (${{ github.ref_name }})
+
+on:
+  push:
+    branches:
+      - fix/eip93-scu-reset-20261220
+    paths:
+      - .github/workflows/eip93-reset-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eip93-reset-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Patch, DTS and EIP93 kernel build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build patch pkgconf python3 \
+            python3-dev python3-pip python3-ply python3-pyelftools qemu-utils \
+            re2c rsync scons squashfs-tools subversion swig texinfo unzip wget \
+            xmlto xxd zlib1g-dev zstd
+
+      - name: Install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure AN7581 build
+        run: |
+          set -euo pipefail
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          ./scripts/kconfig.pl + + configs/an7581.config configs/release.config .config.ci > .config
+          make defconfig
+          grep -q '^CONFIG_TARGET_airoha=y$' .config || {
+            echo "AN7581 target configuration missing" >&2
+            exit 1
+          }
+          grep -q '^CONFIG_PACKAGE_kmod-crypto-hw-eip93=y$' .config || {
+            echo "kmod-crypto-hw-eip93 is not enabled in the AN7581 build configuration" >&2
+            exit 1
+          }
+
+      - name: Download sources
+        run: make download -j"$(nproc)"
+
+      - name: Prepare kernel and verify patch application
+        shell: bash
+        run: |
+          set -o pipefail
+          make target/linux/prepare V=s 2>&1 | tee eip93-prepare.log
+          if grep -Eiq '(^|[^[:alpha:]])(fuzz|FAILED|reject|malformed)([^[:alpha:]]|$)' eip93-prepare.log; then
+            echo "Patch application diagnostics detected; stopping before compilation." >&2
+            exit 1
+          fi
+          grep -n '600-14-crypto-eip93-manage-soc-reset.patch' eip93-prepare.log || {
+            echo "Expected EIP93 reset patch was not visible in prepare log." >&2
+            exit 1
+          }
+
+      - name: Compile AN7581 kernel and device trees
+        run: |
+          set -o pipefail
+          make target/linux/compile V=s 2>&1 | tee eip93-kernel-build.log
+
+      - name: Compile configured kernel module packages
+        run: |
+          set -o pipefail
+          make package/kernel/linux/compile V=s 2>&1 | tee eip93-module-build.log
+          find bin/targets -type f -name 'crypto-hw-eip93.ko' -print
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eip93-an7581-reset-validation-logs
+          path: |
+            eip93-prepare.log
+            eip93-kernel-build.log
+            eip93-module-build.log
+          if-no-files-found: warn
+          retention-days: 14
