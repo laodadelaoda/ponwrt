@@ -78,7 +78,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/in
 +	struct reset_control *rst;
  	u32 ver, algo_flags;
  	int ret;
-@@ -425,6 +432,22 @@
+@@ -425,7 +432,23 @@
  	if (IS_ERR(eip93->base))
  		return PTR_ERR(eip93->base);
  
