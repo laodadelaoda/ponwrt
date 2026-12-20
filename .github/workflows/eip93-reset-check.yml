@@ -50,7 +50,7 @@ jobs:
       - name: Configure AN7581 build
         run: |
           set -euo pipefail
-          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\nCONFIG_PACKAGE_kmod-crypto-hw-eip93=y\n' > .config.ci
           ./scripts/kconfig.pl + + configs/an7581.config configs/release.config .config.ci > .config
           make defconfig
           grep -q '^CONFIG_TARGET_airoha=y$' .config || {
