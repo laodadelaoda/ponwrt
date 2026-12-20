@@ -31,6 +31,7 @@
 
 	/delete-property/ vusb33-supply;
 	/delete-node/ port@1;
+	/delete-property/ vbus-supply;
 };
 
 &usb1 {
@@ -40,4 +41,5 @@
 	/delete-property/ phys;
 	/delete-property/ vusb33-supply;
 	/delete-node/ port@1;
+	/delete-property/ vbus-supply;
 };
