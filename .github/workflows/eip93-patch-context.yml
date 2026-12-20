@@ -1,4 +1,4 @@
-name: EIP93 patch context diagnostics
+name: EIP93 patch context diagnostics # refreshed after 600-14 hunk update
 on:
   push:
     branches:
