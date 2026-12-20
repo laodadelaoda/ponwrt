@@ -1,5 +1,5 @@
 name: Release PonWrt
-run-name: Release PonWrt \${{ inputs.tag }} (\${{ inputs.device }})
+run-name: Release PonWrt ${{ inputs.tag }} (${{ inputs.device }})
 
 on:
   workflow_dispatch:
@@ -49,12 +49,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-\${{ inputs.tag }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build \${{ inputs.device }}
+    name: Build ${{ inputs.device }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: release
@@ -66,11 +66,11 @@ jobs:
         id: selection
         shell: bash
         env:
-          DEVICE_SELECTION: \${{ inputs.device }}
+          DEVICE_SELECTION: ${{ inputs.device }}
         run: |
           set -euo pipefail
-          SOC="\${DEVICE_SELECTION%%:*}"
-          PROFILE="\${DEVICE_SELECTION#*:}"
+          SOC="${DEVICE_SELECTION%%:*}"
+          PROFILE="${DEVICE_SELECTION#*:}"
           case "$SOC" in
             an7581|an7583) ;;
             *) echo "Unsupported SoC: $SOC" >&2; exit 1 ;;
@@ -78,7 +78,7 @@ jobs:
           case "$PROFILE" in
             ""|*/*|*..*) echo "Invalid device profile: $PROFILE" >&2; exit 1 ;;
           esac
-          test -f "configs/\${SOC}.config"
+          test -f "configs/${SOC}.config"
           echo "soc=$SOC" >> "$GITHUB_OUTPUT"
           echo "profile=$PROFILE" >> "$GITHUB_OUTPUT"
           echo "Selected SoC=$SOC profile=$PROFILE"
@@ -108,7 +108,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ponwrt-dl-airoha-\${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
+          key: ponwrt-dl-airoha-${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
           restore-keys: |
             ponwrt-dl-airoha-
 
@@ -119,7 +119,7 @@ jobs:
 
       - name: Load repository signing key
         env:
-          PONWRT_APK_PRIVATE_KEY: \${{ secrets.PONWRT_APK_PRIVATE_KEY }}
+          PONWRT_APK_PRIVATE_KEY: ${{ secrets.PONWRT_APK_PRIVATE_KEY }}
         run: |
           if [ -n "$PONWRT_APK_PRIVATE_KEY" ]; then
             umask 077
@@ -130,30 +130,30 @@ jobs:
       - name: Configure selected device
         shell: bash
         env:
-          SOC: \${{ steps.selection.outputs.soc }}
-          PROFILE: \${{ steps.selection.outputs.profile }}
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
           printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
           ./scripts/kconfig.pl + + \
-            "configs/\${SOC}.config" \
+            "configs/${SOC}.config" \
             configs/release.config .config.ci > .config
 
           # Disable every device profile for this SoC, then enable only the
           # selected profile. This prevents Image/Build from emitting all boards.
-          sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_\${SOC}_DEVICE_.*=y$/s/=y$/ is not set/" .config
+          sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/s/=y$/ is not set/" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
 
-          selected="CONFIG_TARGET_DEVICE_airoha_\${SOC}_DEVICE_\${PROFILE}=y"
+          selected="CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
           grep -Fxq "$selected" .config || {
             echo "Kconfig did not accept selected profile: $selected" >&2
             exit 1
           }
-          enabled="$(grep -Ec "^CONFIG_TARGET_DEVICE_airoha_\${SOC}_DEVICE_.*=y$" .config || true)"
+          enabled="$(grep -Ec "^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$" .config || true)"
           if [ "$enabled" -ne 1 ]; then
-            echo "Expected exactly one enabled \${SOC} device profile; found $enabled" >&2
-            grep "^CONFIG_TARGET_DEVICE_airoha_\${SOC}_DEVICE_.*=y$" .config || true
+            echo "Expected exactly one enabled ${SOC} device profile; found $enabled" >&2
+            grep "^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$" .config || true
             exit 1
           fi
           echo "Verified single enabled device profile: $PROFILE"
@@ -162,9 +162,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ponwrt-ccache-\${{ steps.selection.outputs.soc }}-\${{ steps.selection.outputs.profile }}-\${{ github.sha }}
+          key: ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-${{ github.sha }}
           restore-keys: |
-            ponwrt-ccache-\${{ steps.selection.outputs.soc }}-\${{ steps.selection.outputs.profile }}-
+            ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-
 
       - name: Download sources
         run: make download -j"$(nproc)"
@@ -172,8 +172,8 @@ jobs:
       - name: Build selected device
         shell: bash
         env:
-          SOC: \${{ steps.selection.outputs.soc }}
-          PROFILE: \${{ steps.selection.outputs.profile }}
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set +e
           make -j"$(nproc)"
@@ -181,8 +181,8 @@ jobs:
           if [ "$build_rc" -ne 0 ]; then
             echo "Full build failed (exit $build_rc); collecting verbose target/linux/install diagnostics."
             set -o pipefail
-            make -j1 V=s target/linux/install 2>&1 | tee "target-linux-install-\${SOC}-\${PROFILE}.log"
-            diagnostic_rc=\${PIPESTATUS[0]}
+            make -j1 V=s target/linux/install 2>&1 | tee "target-linux-install-${SOC}-${PROFILE}.log"
+            diagnostic_rc=${PIPESTATUS[0]}
             echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=$diagnostic_rc"
             exit "$build_rc"
           fi
@@ -191,40 +191,40 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ponwrt-\${{ steps.selection.outputs.profile }}-failure-diagnostics
-          path: target-linux-install-\${{ steps.selection.outputs.soc }}-\${{ steps.selection.outputs.profile }}.log
+          name: ponwrt-${{ steps.selection.outputs.profile }}-failure-diagnostics
+          path: target-linux-install-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}.log
           if-no-files-found: warn
           retention-days: 14
 
       - name: Pack selected firmware only
         shell: bash
         env:
-          SOC: \${{ steps.selection.outputs.soc }}
-          PROFILE: \${{ steps.selection.outputs.profile }}
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
-          target_dir="bin/targets/airoha/\${SOC}"
+          target_dir="bin/targets/airoha/${SOC}"
           test -d "$target_dir"
           mkdir -p release
           mapfile -d '' files < <(
             find "$target_dir" -maxdepth 1 -type f \
-              \( -name "*\${PROFILE}*sysupgrade*" \
-                 -o -name "*\${PROFILE}*recovery*" \
-                 -o -name "*\${PROFILE}*preloader*" \
-                 -o -name "*\${PROFILE}*bl31*" \) -print0
+              \( -name "*${PROFILE}*sysupgrade*" \
+                 -o -name "*${PROFILE}*recovery*" \
+                 -o -name "*${PROFILE}*preloader*" \
+                 -o -name "*${PROFILE}*bl31*" \) -print0
           )
-          if [ "\${#files[@]}" -eq 0 ]; then
+          if [ "${#files[@]}" -eq 0 ]; then
             echo "No firmware files found for profile $PROFILE" >&2
             find "$target_dir" -maxdepth 1 -type f -printf '%f\n' | sort
             exit 1
           fi
-          printf '%s\n' "\${files[@]}" | sort
-          if ! printf '%s\n' "\${files[@]}" | grep -q 'sysupgrade'; then
+          printf '%s\n' "${files[@]}" | sort
+          if ! printf '%s\n' "${files[@]}" | grep -q 'sysupgrade'; then
             echo "Selected profile has no sysupgrade image; refusing to publish an incomplete package." >&2
             exit 1
           fi
-          tar --zstd -cf "release/ponwrt-\${PROFILE}.tar.zst" \
-            -C "$target_dir" "\${files[@]#"$target_dir"/}"
+          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \
+            -C "$target_dir" "${files[@]#"$target_dir"/}"
 
       - name: Upload selected firmware
         uses: actions/upload-artifact@v4
@@ -254,9 +254,9 @@ jobs:
 
       - name: Create GitHub release
         env:
-          GH_TOKEN: \${{ github.token }}
-          RELEASE_TAG: \${{ inputs.tag }}
-          PRERELEASE: \${{ inputs.prerelease }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           args=(
             "$RELEASE_TAG"
@@ -270,4 +270,4 @@ jobs:
           if [ "$PRERELEASE" = true ]; then
             args+=(--prerelease)
           fi
-          gh release create "\${args[@]}"
+          gh release create "${args[@]}"
