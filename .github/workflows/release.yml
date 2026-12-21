@@ -194,6 +194,8 @@ jobs:
 
       - name: Verify IPTV bridge policy package integration
         shell: bash
+        env:
+          SOC: ${{ steps.selection.outputs.soc }}
         run: |
           set -euo pipefail
 
@@ -201,7 +203,7 @@ jobs:
           test -n "$apk"
           echo "Verified package APK: $apk"
 
-          manifest="$(find bin/targets/airoha/an7581 -maxdepth 1 -type f -name '*.manifest' -print -quit)"
+          manifest="$(find "bin/targets/airoha/${SOC}" -maxdepth 1 -type f -name '*.manifest' -print -quit)"
           test -n "$manifest"
           grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
           echo "Verified firmware manifest entry: $manifest"
