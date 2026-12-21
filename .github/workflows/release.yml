@@ -145,6 +145,11 @@ jobs:
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
 
+          grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
+          grep -Fxq 'CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
+          grep -Fxq 'CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y' .config
+          echo "Verified IPTV LuCI and bridge policy package selection."
+
           selected="CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
           grep -Fxq "$selected" .config || {
             echo "Kconfig did not accept selected profile: $selected" >&2
@@ -186,6 +191,30 @@ jobs:
             echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=$diagnostic_rc"
             exit "$build_rc"
           fi
+
+      - name: Verify IPTV bridge policy package integration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          apk="$(find bin/packages -type f -name 'ponwrt-iptv-bridge-policy*.apk' -print -quit)"
+          test -n "$apk"
+          echo "Verified package APK: $apk"
+
+          manifest="$(find bin/targets/airoha/an7581 -maxdepth 1 -type f -name '*.manifest' -print -quit)"
+          test -n "$manifest"
+          grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
+          echo "Verified firmware manifest entry: $manifest"
+
+          installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
+          test -n "$installed_script"
+          test -x "$installed_script"
+          sh -n "$installed_script"
+          grep -Fq '[ "$ACTION" = "ifup" ] || exit 0' "$installed_script"
+          grep -Fq '[ "$INTERFACE" = "luci_iptv" ] || exit 0' "$installed_script"
+          grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
+          grep -Fq 'applied ct-iptv-mc learning=off flood=off' "$installed_script"
+          echo "Verified installed IPTV bridge policy hotplug script."
 
       - name: Upload failure diagnostics
         if: failure()
