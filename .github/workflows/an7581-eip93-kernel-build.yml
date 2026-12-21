@@ -1,0 +1,140 @@
+name: AN7581 kernel and EIP93 validation
+run-name: AN7581 patch check + kernel + EIP93 compile (${{ github.ref_name }})
+
+on:
+  push:
+    branches:
+      - rebuild/pbs05-master-an7581-eip93-usb-20261219
+    paths:
+      - .github/workflows/an7581-eip93-kernel-build.yml
+      - .github/scripts/patch-capture
+      - target/linux/airoha/**
+      - target/linux/generic/backport-6.18/**
+      - target/linux/generic/hack-6.18/**
+      - target/linux/generic/pending-6.18/**
+      - package/kernel/linux/**
+      - include/kernel*.mk
+      - include/target.mk
+      - config/Config-kernel.in
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: an7581-eip93-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Patch check, AN7581 kernel and EIP93 module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bison flex gawk gettext git libelf-dev libncurses-dev \
+            libssl-dev python3 python3-dev rsync unzip wget zstd device-tree-compiler
+
+      - name: Install feeds and configure AN7581 with EIP93 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          printf 'CONFIG_DEVEL=y\nCONFIG_PACKAGE_kmod-crypto-hw-eip93=y\n' > .config.eip93
+          ./scripts/kconfig.pl + + configs/an7581.config configs/release.config .config.eip93 > .config
+          make defconfig
+          grep -q '^CONFIG_TARGET_airoha=y$' .config
+          grep -q '^CONFIG_TARGET_airoha_an7581=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-crypto-hw-eip93=y$' .config
+          grep -q '^CONFIG_CRYPTO_DEV_EIP93=m$' target/linux/airoha/an7581/config-6.18
+          grep -q '^CONFIG_CRYPTO_USER_API_SKCIPHER=y$' target/linux/airoha/an7581/config-6.18
+          grep -E '^(CONFIG_TARGET_airoha_an7581=y|CONFIG_PACKAGE_kmod-crypto-hw-eip93=y)$' .config
+
+      - name: Download sources
+        run: make download -j"$(nproc)"
+
+      - name: Build host tools and AArch64 target toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          make tools/install -j"$(nproc)" V=s 2>&1 | tee tools-install.log
+          make toolchain/install -j"$(nproc)" V=s 2>&1 | tee toolchain-install.log
+          test -x staging_dir/host/bin/m4
+          test -x staging_dir/toolchain-aarch64_cortex-a53_gcc-15.3.0_musl/bin/aarch64-openwrt-linux-musl-gcc
+
+      - name: Apply complete Linux patch queue with zero fuzz
+        shell: bash
+        env:
+          PATCH_CAPTURE_DIR: ${{ github.workspace }}/patch-capture
+        run: |
+          set -euo pipefail
+          make PATCH="bash ${GITHUB_WORKSPACE}/.github/scripts/patch-capture" target/linux/prepare V=s 2>&1 | tee patch-prepare.log
+          if grep -Eiq 'with fuzz [1-9]|Hunk .* FAILED|malformed patch|Patch failed|rejecting file|Reversed (or previously applied)' patch-prepare.log; then
+            echo "Patch application failed or non-zero fuzz/reject diagnostics were found." >&2
+            exit 1
+          fi
+          grep -F '600-13-ARM-dts-airoha-update-EN7523-dtsi-to-support-resets.patch' patch-prepare.log
+          grep -F '600-08-clk-en7523-add-support-for-probing-SCU-child.patch' patch-prepare.log
+          echo "Patch preparation completed with zero fuzz; continuing to kernel build."
+
+      - name: Capture source at patch failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="build_dir/target-aarch64_cortex-a53_musl/linux-airoha_an7581/linux-6.18.67/drivers/i2c/busses/i2c-mt7621.c"
+          mkdir -p patch-failure-context
+          if [ -f "$src" ]; then
+            cp --parents "$src" patch-failure-context/
+            if [ -f "$src.rej" ]; then cp --parents "$src.rej" patch-failure-context/; fi
+          else
+            echo "Expected post-patch source not found: $src" >&2
+            find build_dir -name i2c-mt7621.c -o -name 'i2c-mt7621.c.rej' || true
+          fi
+
+      - name: Compile AN7581 Linux kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          make PATCH="patch --fuzz=0" target/linux/compile -j"$(nproc)" V=s 2>&1 | tee an7581-kernel-build.log
+
+      - name: Compile EIP93 kernel module package
+        shell: bash
+        run: |
+          set -euo pipefail
+          make PATCH="patch --fuzz=0" package/kernel/linux/compile -j"$(nproc)" V=s 2>&1 | tee eip93-module-build.log
+          linux_dir="build_dir/target-aarch64_cortex-a53_musl/linux-airoha_an7581/linux-6.18.67"
+          test -f "$linux_dir/drivers/crypto/inside-secure/eip93/crypto-hw-eip93.ko"
+          grep -E '^(CONFIG_CRYPTO_DEV_EIP93=m|CONFIG_CRYPTO_USER_API_SKCIPHER=y)$' "$linux_dir/.config"
+          find bin/packages -type f \( -name 'kmod-crypto-hw-eip93*.apk' -o -name 'kmod-crypto-hw-eip93*.ipk' \) -print
+
+      - name: Upload patch, kernel and EIP93 build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: an7581-patch-kernel-eip93-evidence
+          path: |
+            patch-prepare.log
+            tools-install.log
+            toolchain-install.log
+            an7581-kernel-build.log
+            eip93-module-build.log
+            .config
+            patch-failure-context/
+            patch-capture/
+            build_dir/target-aarch64_cortex-a53_musl/linux-airoha_an7581/linux-6.18.67/.config
+            build_dir/target-aarch64_cortex-a53_musl/linux-airoha_an7581/linux-6.18.67/drivers/crypto/inside-secure/eip93/crypto-hw-eip93.ko
+            bin/packages/**/kmod-crypto-hw-eip93*.apk
+            bin/packages/**/kmod-crypto-hw-eip93*.ipk
+          if-no-files-found: warn
+          retention-days: 14

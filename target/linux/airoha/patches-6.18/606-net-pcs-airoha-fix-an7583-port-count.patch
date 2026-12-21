@@ -16,9 +16,9 @@ Signed-off-by: Robert Marko <robert.marko@sartura.hr>
 
 --- a/drivers/net/pcs/airoha/pcs-airoha-common.c
 +++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
-@@ -1169,6 +1169,10 @@ static struct phylink_pcs *airoha_pcs_ge
- 	if (pcsspec->nargs)
- 		index = pcsspec->args[0];
+@@ -1181,6 +1181,10 @@
+ 		return ERR_PTR(-EINVAL);
+ 	}
  
 +	if (index >= priv->data->num_port)
 +		return dev_err_ptr_probe(dev, -EINVAL,
