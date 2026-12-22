@@ -432,6 +432,9 @@ define Device/nokia_xg-040g-md-ubi
   DEVICE_PACKAGES += kmod-crypto-hw-eip93 kmod-ipsec4 kmod-ipsec6
   DEVICE_DTS := an7581-nokia_xg-040g-md-ubi
   SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp
+  ARTIFACT/preloader.bin := an7581-preloader nokia_xg-040g-md
+  ARTIFACT/bl31-uboot.fip := an7581-bl31-uboot nokia_xg-040g-md
+  ARTIFACTS := preloader.bin bl31-uboot.fip
   $(call Device/nokia_xg-040g-md-ubi-images)
 endef
 TARGET_DEVICES += nokia_xg-040g-md-ubi
