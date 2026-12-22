@@ -1,7 +1,6 @@
 --- a/watchdog.c
 +++ b/watchdog.c
-@@ -27,7 +27,7 @@
- #define WDT_PATH	"/dev/watchdog"
+@@ -30,7 +30,7 @@
  
  static struct uloop_timeout wdt_timeout;
  static int wdt_fd = -1;
