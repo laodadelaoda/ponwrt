@@ -262,7 +262,7 @@ jobs:
           fi
           printf '%s\n' "${files[@]}" | sort
           for required in sysupgrade recovery preloader bl31; do
-            if ! printf '%s\\n' "${files[@]}" | grep -q "$required"; then
+            if ! printf '%s\n' "${files[@]}" | grep -q "$required"; then
               echo "Selected profile is missing required $required artifact; refusing to publish an incomplete package." >&2
               exit 1
             fi
