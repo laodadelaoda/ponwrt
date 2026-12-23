@@ -44,6 +44,11 @@ on:
         required: true
         default: true
         type: boolean
+      diagnostics_only:
+        description: Run build diagnostics without publishing a GitHub release
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -343,6 +348,7 @@ jobs:
 
   release:
     name: Create release
+    if: inputs.diagnostics_only != true
     needs: build
     runs-on: ubuntu-24.04
     permissions:
