@@ -92,7 +92,7 @@ Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
 +
 +		if (ctx.num_vlans >= NET_DEVICE_PATH_VLAN_MAX)
 +			return -1;
-+		ctx.vlan[ctx.num_vlans].id = th[dir].tuple.encap[i].id;
++		ctx.vlan[ctx.num_vlans].id = th[dir].tuple.encap[i].id & VLAN_VID_MASK;
 +		ctx.vlan[ctx.num_vlans].proto = th[dir].tuple.encap[i].proto;
 +		ctx.num_vlans++;
 +	}
