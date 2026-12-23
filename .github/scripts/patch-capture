@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${PATCH_CAPTURE_DIR:?PATCH_CAPTURE_DIR must be set}"
+mkdir -p "$PATCH_CAPTURE_DIR/patches" "$PATCH_CAPTURE_DIR/before" "$PATCH_CAPTURE_DIR/meta"
+
+n=$(find "$PATCH_CAPTURE_DIR/patches" -maxdepth 1 -type f -name '*.patch' | wc -l)
+n=$((n + 1))
+printf -v id '%04d' "$n"
+patch_file="$PATCH_CAPTURE_DIR/patches/$id.patch"
+mkdir -p "$PATCH_CAPTURE_DIR/before/$id"
+cat > "$patch_file"
+
+targetdir="."
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [[ "${args[$i]}" == "-d" ]] && (( i + 1 < ${#args[@]} )); then
+    targetdir="${args[$((i + 1))]}"
+  fi
+done
+
+{
+  printf 'sequence=%s\ntargetdir=%s\n' "$id" "$targetdir"
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    if [[ -f "$targetdir/$path" ]]; then
+      cp --parents "$targetdir/$path" "$PATCH_CAPTURE_DIR/before/$id/"
+      printf 'captured=%s\n' "$path"
+    else
+      printf 'missing=%s\n' "$path"
+    fi
+  done < <(awk '/^--- a\// { sub(/^--- a\//, ""); sub(/\t.*/, ""); print }' "$patch_file" | sort -u)
+} > "$PATCH_CAPTURE_DIR/meta/$id.txt"
+
+exec /usr/bin/patch --fuzz=0 "$@" < "$patch_file"

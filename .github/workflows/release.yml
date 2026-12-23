@@ -1,5 +1,5 @@
 name: Release PonWrt
-run-name: Release PonWrt ${{ inputs.tag }}
+run-name: Release PonWrt ${{ inputs.tag }} (${{ inputs.device }})
 
 on:
   workflow_dispatch:
@@ -8,6 +8,37 @@ on:
         description: Release tag
         required: true
         type: string
+      device:
+        description: Build exactly one device profile
+        required: true
+        type: choice
+        default: an7581:nokia_xg-040g-md-ubi
+        options:
+          - an7581:nokia_xg-040g-md-ubi
+          - an7581:nokia_xg-040g-md-ubi-usb-sfp
+          - an7581:nokia_xg-040g-tf-ubi
+          - an7581:nokia_valyrian
+          - an7581:gemtek_w1700k-ubi
+          - an7581:gemtek_xr1710g-ubi
+          - an7581:gemtek_xg2010g
+          - an7581:fiberhome_hg5382a
+          - an7581:fiberhome_hg5385f-ct
+          - an7581:fiberhome_hg5385f-ct-usb-sfp
+          - an7581:fiberhome_hg5585f-ct
+          - an7581:fiberhome_hg5585f-cu
+          - an7581:fiberhome_hg5585f-cu-usb-sfp
+          - an7581:fiberhome_an4475-g2
+          - an7581:znxt_zn515xg-d
+          - an7581:znxt_zn504xg-d
+          - an7581:unionman_ung00a
+          - an7581:h3c_hm2004-du
+          - an7581:quantum_q1000k-ubi
+          - an7581:airoha_an7581-evb-multievb
+          - an7583:nokia_xg-040g-mf
+          - an7583:nokia_xg-040g-mf-ubi
+          - an7583:fiberhome_hg5380a-ubi
+          - an7583:fiberhome_hg5580a-ubi
+          - an7583:airoha_an7583-evb-multievb
       prerelease:
         description: Mark as prerelease
         required: true
@@ -23,19 +54,45 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ matrix.target }}
+    name: Build ${{ inputs.device }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: release
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - an7581
-          - an7583
 
     steps:
+      - name: Validate release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! git check-ref-format "refs/tags/${RELEASE_TAG}"; then
+            echo "::error::Invalid release tag '${RELEASE_TAG}'. Use a valid Git tag name without spaces."
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
+
+      - name: Resolve selected device
+        id: selection
+        shell: bash
+        env:
+          DEVICE_SELECTION: ${{ inputs.device }}
+        run: |
+          set -euo pipefail
+          SOC="${DEVICE_SELECTION%%:*}"
+          PROFILE="${DEVICE_SELECTION#*:}"
+          case "$SOC" in
+            an7581|an7583) ;;
+            *) echo "Unsupported SoC: $SOC" >&2; exit 1 ;;
+          esac
+          case "$PROFILE" in
+            ""|*/*|*..*) echo "Invalid device profile: $PROFILE" >&2; exit 1 ;;
+          esac
+          test -f "configs/${SOC}.config"
+          echo "soc=$SOC" >> "$GITHUB_OUTPUT"
+          echo "profile=$PROFILE" >> "$GITHUB_OUTPUT"
+          echo "Selected SoC=$SOC profile=$PROFILE"
 
       - name: Free build space
         run: |
@@ -81,39 +138,143 @@ jobs:
             openssl ec -in private-key.pem -pubout -out public-key.pem
           fi
 
-      - name: Configure ${{ matrix.target }}
+      - name: Configure selected device
+        shell: bash
+        env:
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
+          set -euo pipefail
           printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
           ./scripts/kconfig.pl + + \
-            "configs/${{ matrix.target }}.config" \
+            "configs/${SOC}.config" \
             configs/release.config .config.ci > .config
+
+          # Disable every device profile for this SoC, then enable only the
+          # selected profile. This prevents Image/Build from emitting all boards.
+          sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
+          printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
+
+          grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
+          grep -Fxq 'CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
+          grep -Fxq 'CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y' .config
+          echo "Verified IPTV LuCI and bridge policy package selection."
+
+          selected="CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
+          grep -Fxq "$selected" .config || {
+            echo "Kconfig did not accept selected profile: $selected" >&2
+            exit 1
+          }
+          enabled="$(grep -Ec "^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$" .config || true)"
+          if [ "$enabled" -ne 1 ]; then
+            echo "Expected exactly one enabled ${SOC} device profile; found $enabled" >&2
+            grep "^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$" .config || true
+            exit 1
+          fi
+          echo "Verified single enabled device profile: $PROFILE"
 
       - name: Cache compiler output
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ponwrt-ccache-${{ matrix.target }}-${{ github.sha }}
+          key: ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-${{ github.sha }}
           restore-keys: |
-            ponwrt-ccache-${{ matrix.target }}-
+            ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-
 
       - name: Download sources
         run: make download -j"$(nproc)"
 
-      - name: Build ${{ matrix.target }}
-        run: make -j"$(nproc)"
-
-      - name: Pack ${{ matrix.target }}
+      - name: Build selected device
+        shell: bash
+        env:
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
-          mkdir release
-          tar --zstd -cf "release/ponwrt-${{ matrix.target }}.tar.zst" \
-            -C bin/targets/airoha "${{ matrix.target }}"
+          set +e
+          make -j"$(nproc)"
+          build_rc=$?
+          if [ "$build_rc" -ne 0 ]; then
+            echo "Full build failed (exit $build_rc); collecting verbose target/linux/install diagnostics."
+            set -o pipefail
+            make -j1 V=s target/linux/install 2>&1 | tee "target-linux-install-${SOC}-${PROFILE}.log"
+            diagnostic_rc=${PIPESTATUS[0]}
+            echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=$diagnostic_rc"
+            exit "$build_rc"
+          fi
 
-      - name: Upload ${{ matrix.target }}
+      - name: Verify IPTV bridge policy package integration
+        shell: bash
+        env:
+          SOC: ${{ steps.selection.outputs.soc }}
+        run: |
+          set -euo pipefail
+
+          apk="$(find bin/packages -type f -name 'ponwrt-iptv-bridge-policy*.apk' -print -quit)"
+          test -n "$apk"
+          echo "Verified package APK: $apk"
+
+          manifest="$(find "bin/targets/airoha/${SOC}" -maxdepth 1 -type f -name '*.manifest' -print -quit)"
+          test -n "$manifest"
+          grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
+          echo "Verified firmware manifest entry: $manifest"
+
+          installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
+          test -n "$installed_script"
+          test -x "$installed_script"
+          sh -n "$installed_script"
+          grep -Fq '[ "$ACTION" = "ifup" ] || exit 0' "$installed_script"
+          grep -Fq '[ "$INTERFACE" = "luci_iptv" ] || exit 0' "$installed_script"
+          grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
+          grep -Fq 'applied ct-iptv-mc learning=off flood=off' "$installed_script"
+          echo "Verified installed IPTV bridge policy hotplug script."
+
+      - name: Upload failure diagnostics
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ponwrt-${{ matrix.target }}
-          path: release/*.tar.zst
+          name: ponwrt-${{ steps.selection.outputs.profile }}-failure-diagnostics
+          path: target-linux-install-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Pack selected firmware only
+        shell: bash
+        env:
+          SOC: ${{ steps.selection.outputs.soc }}
+          PROFILE: ${{ steps.selection.outputs.profile }}
+        run: |
+          set -euo pipefail
+          target_dir="bin/targets/airoha/${SOC}"
+          test -d "$target_dir"
+          mkdir -p release
+          mapfile -d '' files < <(
+            find "$target_dir" -maxdepth 1 -type f \
+              \( -name "*${PROFILE}*sysupgrade*" \
+                 -o -name "*${PROFILE}*recovery*" \
+                 -o -name "*${PROFILE}*preloader*" \
+                 -o -name "*${PROFILE}*bl31*" \) -print0
+          )
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No firmware files found for profile $PROFILE" >&2
+            find "$target_dir" -maxdepth 1 -type f -printf '%f\n' | sort
+            exit 1
+          fi
+          printf '%s\n' "${files[@]}" | sort
+          for required in sysupgrade recovery preloader bl31; do
+            if ! printf '%s\n' "${files[@]}" | grep -q "$required"; then
+              echo "Selected profile is missing required $required artifact; refusing to publish an incomplete package." >&2
+              exit 1
+            fi
+          done
+          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \
+            -C "$target_dir" "${files[@]#"$target_dir"/}"
+
+      - name: Upload selected firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ponwrt-firmware
+          path: release/ponwrt-*.tar.zst
           if-no-files-found: error
           retention-days: 7
 
@@ -125,12 +286,11 @@ jobs:
       contents: write
 
     steps:
-      - name: Download firmware archives
+      - name: Download selected firmware archive
         uses: actions/download-artifact@v4
         with:
-          pattern: ponwrt-*
+          name: ponwrt-firmware
           path: release
-          merge-multiple: true
 
       - name: Create checksums
         working-directory: release

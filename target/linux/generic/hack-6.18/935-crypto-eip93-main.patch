@@ -1,0 +1,156 @@
+diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
+index 59b19e6ea4df7b89a1c57af452d6432fac9acbdc..7c87df3268199e41a37f370b483923361b8ab208 100644
+--- a/drivers/crypto/inside-secure/eip93/eip93-main.c
++++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
+@@ -186,7 +186,8 @@
+ static void eip93_handle_result_descriptor(struct eip93_device *eip93)
+ {
+ 	struct crypto_async_request *async;
++	struct eip93_descriptor *rdesc_ptr, *rdesc_slot;
++	struct eip93_descriptor rdesc;
+-	struct eip93_descriptor *rdesc;
+ 	u16 desc_flags, crypto_idr;
+ 	bool last_entry;
+ 	int handled, left, err;
+@@ -207,31 +208,45 @@
+ 	last_entry = false;
+ 
+ 	while (left) {
++		scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock)
++			rdesc_slot = eip93_peek_descriptor(eip93);
++		if (IS_ERR(rdesc_slot)) {
+-		scoped_guard(spinlock_irqsave, &eip93->ring->read_lock)
+-			rdesc = eip93_get_descriptor(eip93);
+-		if (IS_ERR(rdesc)) {
+ 			dev_err(eip93->dev, "Ndesc: %d nreq: %d\n",
+ 				handled, left);
++			return;
+-			err = -EIO;
+-			break;
+ 		}
+ 		/* make sure DMA is finished writing */
+ 		do {
++			pe_ctrl_stat = READ_ONCE(rdesc_slot->pe_ctrl_stat_word);
++			pe_length = READ_ONCE(rdesc_slot->pe_length_word);
+-			pe_ctrl_stat = READ_ONCE(rdesc->pe_ctrl_stat_word);
+-			pe_length = READ_ONCE(rdesc->pe_length_word);
+ 		} while (FIELD_GET(EIP93_PE_CTRL_PE_READY_DES_TRING_OWN, pe_ctrl_stat) !=
+ 			 EIP93_PE_CTRL_PE_READY ||
+ 			 FIELD_GET(EIP93_PE_LENGTH_HOST_PE_READY, pe_length) !=
+ 			 EIP93_PE_LENGTH_PE_READY);
+ 
++		dma_rmb();
++		scoped_guard(spinlock_irqsave, &eip93->ring->ring_lock) {
++			rdesc_ptr = eip93_get_descriptor(eip93);
++			if (IS_ERR(rdesc_ptr) || rdesc_ptr != rdesc_slot) {
++				err = -EIO;
++			} else {
++				rdesc = *rdesc_ptr;
++				err = 0;
++			}
++		}
++		if (err) {
++			dev_err(eip93->dev, "result ring changed while consuming\n");
++			return;
++		}
++
++		err = rdesc.pe_ctrl_stat_word & (EIP93_PE_CTRL_PE_EXT_ERR_CODE |
+-		err = rdesc->pe_ctrl_stat_word & (EIP93_PE_CTRL_PE_EXT_ERR_CODE |
+ 						  EIP93_PE_CTRL_PE_EXT_ERR |
+ 						  EIP93_PE_CTRL_PE_SEQNUM_ERR |
+ 						  EIP93_PE_CTRL_PE_PAD_ERR |
+ 						  EIP93_PE_CTRL_PE_AUTH_ERR);
+ 
++		desc_flags = FIELD_GET(EIP93_PE_USER_ID_DESC_FLAGS, rdesc.user_id);
++		crypto_idr = FIELD_GET(EIP93_PE_USER_ID_CRYPTO_IDR, rdesc.user_id);
+-		desc_flags = FIELD_GET(EIP93_PE_USER_ID_DESC_FLAGS, rdesc->user_id);
+-		crypto_idr = FIELD_GET(EIP93_PE_USER_ID_CRYPTO_IDR, rdesc->user_id);
+ 
+ 		writel(1, eip93->base + EIP93_REG_PE_RD_COUNT);
+ 		eip93_irq_clear(eip93, EIP93_INT_RDR_THRESH);
+@@ -254,6 +269,13 @@
+ 		idr_remove(&eip93->ring->crypto_async_idr, crypto_idr);
+ 	}
+ 
++	if (unlikely(!async)) {
++		dev_warn_ratelimited(eip93->dev,
++				     "missing async request for result ID %u\n",
++				     crypto_idr);
++		goto get_more;
++	}
++
+ 	/* Parse error in ctrl stat word */
+ 	err = eip93_parse_ctrl_stat_err(eip93, err);
+ 
+@@ -395,11 +417,20 @@
+ 
+ static void eip93_cleanup(struct eip93_device *eip93)
+ {
++	eip93_irq_disable(eip93, EIP93_INT_ALL);
++
++	eip93_irq_clear(eip93, EIP93_INT_ALL);
++
++	if (eip93->irq_requested) {
++		free_irq(eip93->irq, eip93);
++		eip93->irq_requested = false;
++	}
++
+ 	tasklet_kill(&eip93->ring->done_task);
+ 
++	/* A running tasklet may have re-enabled the RDR interrupt. */
++	eip93_irq_disable(eip93, EIP93_INT_ALL);
+-	/* Clear/ack all interrupts before disable all */
+ 	eip93_irq_clear(eip93, EIP93_INT_ALL);
+-	eip93_irq_disable(eip93, EIP93_INT_ALL);
+ 
+ 	writel(0, eip93->base + EIP93_REG_PE_CLOCK_CTRL);
+ 
+@@ -420,6 +451,9 @@
+ 		return -ENOMEM;
+ 
+ 	eip93->dev = dev;
++	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
++	if (ret)
++		return ret;
+ 	platform_set_drvdata(pdev, eip93);
+ 
+ 	eip93->base = devm_platform_ioremap_resource(pdev, 0);
+@@ -430,12 +464,6 @@
+ 	if (eip93->irq < 0)
+ 		return eip93->irq;
+ 
+-	ret = devm_request_threaded_irq(eip93->dev, eip93->irq, eip93_irq_handler,
+-					NULL, IRQF_ONESHOT,
+-					dev_name(eip93->dev), eip93);
+-	if (ret)
+-		return ret;
+-
+ 	eip93->ring = devm_kcalloc(eip93->dev, 1, sizeof(*eip93->ring), GFP_KERNEL);
+ 	if (!eip93->ring)
+ 		return -ENOMEM;
+@@ -447,8 +475,7 @@
+ 
+ 	tasklet_init(&eip93->ring->done_task, eip93_done_task, (unsigned long)eip93);
+ 
++	spin_lock_init(&eip93->ring->ring_lock);
+-	spin_lock_init(&eip93->ring->read_lock);
+-	spin_lock_init(&eip93->ring->write_lock);
+ 
+ 	spin_lock_init(&eip93->ring->idr_lock);
+ 	idr_init(&eip93->ring->crypto_async_idr);
+@@ -457,6 +484,15 @@
+ 
+ 	eip93_initialize(eip93, algo_flags);
+ 
++	/* All software state and hardware interrupt masks are now initialized. */
++	ret = request_irq(eip93->irq, eip93_irq_handler, 0,
++			  dev_name(eip93->dev), eip93);
++	if (ret) {
++		eip93_cleanup(eip93);
++		return ret;
++	}
++	eip93->irq_requested = true;
++
+ 	/* Init finished, enable RDR interrupt */
+ 	eip93_irq_enable(eip93, EIP93_INT_RDR_THRESH);
+ 
