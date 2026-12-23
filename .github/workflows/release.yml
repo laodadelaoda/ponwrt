@@ -253,23 +253,59 @@ jobs:
               \( -name "*${PROFILE}*sysupgrade*" \
                  -o -name "*${PROFILE}*recovery*" \
                  -o -name "*${PROFILE}*preloader*" \
-                 -o -name "*${PROFILE}*bl31*" \) -print0
+                 -o -name "*${PROFILE}*bl31*" \
+                 -o -name "*${PROFILE}*chainload*" \
+                 -o -name "*${PROFILE}*factory*" \) -print0
           )
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No firmware files found for profile $PROFILE" >&2
             find "$target_dir" -maxdepth 1 -type f -printf '%f\n' | sort
             exit 1
           fi
+
+          has_artifact() {
+            local pattern="$1"
+            local file
+            for file in "${files[@]}"; do
+              [[ "${file##*/}" == *"$pattern"* ]] && return 0
+            done
+            return 1
+          }
+
+          if ! has_artifact sysupgrade; then
+            echo "Selected profile is missing required sysupgrade artifact; refusing to publish an incomplete package." >&2
+            exit 1
+          fi
+
+          # Recovery images are optional and are included when generated.
+          case "$SOC:$PROFILE" in
+            an7581:nokia_xg-040g-md-ubi|an7581:nokia_valyrian|an7581:airoha_an7581-evb-multievb|an7583:nokia_xg-040g-mf-ubi|an7583:airoha_an7583-evb-multievb)
+              for required in preloader bl31; do
+                if ! has_artifact "$required"; then
+                  echo "Selected profile is missing required $required boot artifact; refusing to publish an incomplete package." >&2
+                  exit 1
+                fi
+              done
+              ;;
+            an7581:gemtek_w1700k-ubi|an7581:gemtek_xr1710g-ubi)
+              if ! has_artifact chainload; then
+                echo "Selected profile is missing required chainload boot artifact; refusing to publish an incomplete package." >&2
+                exit 1
+              fi
+              ;;
+            an7583:nokia_xg-040g-mf)
+              for required in factory-kernel factory-rootfs; do
+                if ! has_artifact "$required"; then
+                  echo "Selected profile is missing required $required image; refusing to publish an incomplete package." >&2
+                  exit 1
+                fi
+              done
+              ;;
+          esac
+
           printf '%s\n' "${files[@]}" | sort
-          for required in sysupgrade recovery preloader bl31; do
-            if ! printf '%s\n' "${files[@]}" | grep -q "$required"; then
-              echo "Selected profile is missing required $required artifact; refusing to publish an incomplete package." >&2
-              exit 1
-            fi
-          done
           tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \
             -C "$target_dir" "${files[@]#"$target_dir"/}"
-
       - name: Upload selected firmware
         uses: actions/upload-artifact@v4
         with:
