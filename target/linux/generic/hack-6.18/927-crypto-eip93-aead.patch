@@ -81,8 +81,13 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +		 crypto_aead_reqsize(ctx->fallback_aead) : 0));
  
  	ctx->sa_record = kzalloc(sizeof(*ctx->sa_record), GFP_KERNEL);
- 	if (!ctx->sa_record)
- 		return -ENOMEM;
+-	if (!ctx->sa_record)
+-		return -ENOMEM;
++	if (!ctx->sa_record) {
++		if (ctx->fallback_aead)
++			crypto_free_aead(ctx->fallback_aead);
++		return -ENOMEM;
++	}
 @@ -81,9 +118,9 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
