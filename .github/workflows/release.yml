@@ -213,6 +213,15 @@ jobs:
             exit 1
           fi
 
+      - name: Upload PON Rust package diagnostics
+        if: always() && inputs.diagnostics_only == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ponwrt-rust-package-diagnostics
+          path: failure-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Build selected device
         if: inputs.diagnostics_only != true
         shell: bash
