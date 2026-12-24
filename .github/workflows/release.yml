@@ -198,6 +198,13 @@ jobs:
           mkdir -p failure-diagnostics
           set -o pipefail
 
+          make tools/compile toolchain/install -j"$(nproc)" 2>&1 | tee failure-diagnostics/build-prerequisites-Vs.log
+          prereq_rc=${PIPESTATUS[0]}
+          echo "BUILD_PREREQUISITES_EXIT=$prereq_rc" | tee failure-diagnostics/rust-package-diagnostics.txt
+          if [ "$prereq_rc" -ne 0 ]; then
+            exit "$prereq_rc"
+          fi
+
           make -j1 V=s package/feeds/pon_userspace/airoha-ponctl/compile 2>&1 | tee failure-diagnostics/airoha-ponctl-Vs.log
           ponctl_rc=${PIPESTATUS[0]}
 
