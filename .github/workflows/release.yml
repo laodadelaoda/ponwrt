@@ -132,6 +132,9 @@ jobs:
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          # This optional scanner package declares the same scanner group as
+          # the base hardware-support package; it is not used by ONU profiles.
+          rm -rf package/feeds/packages/sane-backends
 
       - name: Load repository signing key
         env:
