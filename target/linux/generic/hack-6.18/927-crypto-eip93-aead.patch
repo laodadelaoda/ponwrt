@@ -61,7 +61,7 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +		eip93_cleanup_sg_copies(rctx, req->src, req->dst);
 +	return err;
  }
-@@ -68,8 +91,23 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
+@@ -68,11 +91,26 @@ static int eip93_aead_cra_init(struct crypto_tfm *tfm)
  	ctx->eip93 = tmpl->eip93;
  	ctx->flags = tmpl->flags;
  	ctx->type = tmpl->type;
@@ -88,6 +88,9 @@ diff --git a/drivers/crypto/inside-secure/eip93/eip93-aead.c b/drivers/crypto/in
 +			crypto_free_aead(ctx->fallback_aead);
 +		return -ENOMEM;
 +	}
+ 
+ 	return 0;
+ }
 @@ -81,9 +119,9 @@ static void eip93_aead_cra_exit(struct crypto_tfm *tfm)
  {
  	struct eip93_crypto_ctx *ctx = crypto_tfm_ctx(tfm);
