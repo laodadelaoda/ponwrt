@@ -135,6 +135,8 @@ jobs:
           # This optional scanner package declares the same scanner group as
           # the base hardware-support package; it is not used by ONU profiles.
           rm -rf package/feeds/packages/sane-backends
+          # Tvheadend is also optional and duplicates the system DVB group.
+          rm -rf package/feeds/packages/tvheadend
 
       - name: Load repository signing key
         env:
