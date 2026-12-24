@@ -213,6 +213,14 @@ jobs:
             exit "$prereq_rc"
           fi
 
+          # Kernel packages selected by the PON userspace dependencies require the prepared kernel .config.
+          make target/linux/prepare -j"$(nproc)" 2>&1 | tee failure-diagnostics/kernel-prepare-Vs.log
+          kernel_prepare_rc=${PIPESTATUS[0]}
+          echo "KERNEL_PREPARE_EXIT=$kernel_prepare_rc" | tee -a failure-diagnostics/rust-package-diagnostics.txt
+          if [ "$kernel_prepare_rc" -ne 0 ]; then
+            exit "$kernel_prepare_rc"
+          fi
+
           make -j1 V=s package/feeds/pon_userspace/airoha-ponctl/compile 2>&1 | tee failure-diagnostics/airoha-ponctl-Vs.log
           ponctl_rc=${PIPESTATUS[0]}
 
