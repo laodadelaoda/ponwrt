@@ -128,15 +128,8 @@ jobs:
           restore-keys: |
             ponwrt-dl-airoha-
 
-      - name: Install feeds
-        run: |
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-          # This optional scanner package declares the same scanner group as
-          # the base hardware-support package; it is not used by ONU profiles.
-          rm -rf package/feeds/packages/sane-backends
-          # Tvheadend is also optional and duplicates the system DVB group.
-          rm -rf package/feeds/packages/tvheadend
+      - name: Update feeds
+        run: ./scripts/feeds update -a
 
       - name: Load repository signing key
         env:
@@ -164,6 +157,16 @@ jobs:
           # selected profile. This prevents Image/Build from emitting all boards.
           sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
+
+          # Install only feed packages selected by the merged device config.
+          # This avoids unrelated feed packages introducing Kconfig conflicts.
+          mapfile -t feed_packages < <(
+            sed -n -E 's/^CONFIG_PACKAGE_(.*)=(y|m)$/\1/p' .config
+          )
+          if [ "${#feed_packages[@]}" -gt 0 ]; then
+            ./scripts/feeds install "${feed_packages[@]}"
+          fi
+
           make defconfig
 
           grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
