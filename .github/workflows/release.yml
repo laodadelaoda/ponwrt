@@ -150,7 +150,7 @@ jobs:
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
-          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\nCONFIG_RUST_TOOLCHAINOPTS=y\nCONFIG_RUST_TOOLCHAIN_PREBUILT=y\n' > .config.ci
           ./scripts/kconfig.pl + + \
             "configs/${SOC}.config" \
             configs/release.config .config.ci > .config
@@ -160,6 +160,10 @@ jobs:
           sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
+
+          grep -Fxq 'CONFIG_USE_RUST_TOOLCHAIN=y' .config
+          grep -Fxq 'CONFIG_USE_RUST_PREBUILT=y' .config
+          echo "Verified core-provided prebuilt Rust toolchain selection."
 
           grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
           grep -Fxq 'CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
