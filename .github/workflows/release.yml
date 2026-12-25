@@ -128,10 +128,8 @@ jobs:
           restore-keys: |
             ponwrt-dl-airoha-
 
-      - name: Install feeds
-        run: |
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+      - name: Update feeds
+        run: ./scripts/feeds update -a
 
       - name: Load repository signing key
         env:
@@ -159,6 +157,15 @@ jobs:
           # selected profile. This prevents Image/Build from emitting all boards.
           sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
+
+          # Install only feed packages selected by the merged device config.
+          # Installing every feed package can expose unrelated Kconfig conflicts.
+          mapfile -t feed_packages < <(
+            sed -n -E 's/^CONFIG_PACKAGE_(.*)=(y|m)$/\1/p' .config
+          )
+          if [ "${#feed_packages[@]}" -gt 0 ]; then
+            ./scripts/feeds install "${feed_packages[@]}"
+          fi
 
           make defconfig
 
