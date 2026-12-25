@@ -213,10 +213,10 @@ jobs:
             exit "$prereq_rc"
           fi
 
-          # KernelPackage dependencies require the generated kernel .config.
-          # target/linux/prepare only unpacks and patches the kernel source; oldconfig
-          # generates .config without compiling the full kernel or its modules.
-          make target/linux/oldconfig -j1 2>&1 | tee failure-diagnostics/kernel-config-Vs.log
+          # Use the top-level kernel_oldconfig target so prepare_kernel_conf
+          # verifies .config, toolchain/install, and the host quilt prerequisite.
+          # This generates the kernel .config without compiling the full kernel.
+          make -j1 V=s kernel_oldconfig 2>&1 | tee failure-diagnostics/kernel-config-Vs.log
           kernel_config_rc=${PIPESTATUS[0]}
           echo "KERNEL_CONFIG_EXIT=$kernel_config_rc" | tee -a failure-diagnostics/rust-package-diagnostics.txt
           if [ "$kernel_config_rc" -ne 0 ]; then
