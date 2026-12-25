@@ -232,6 +232,14 @@ jobs:
 
           # External kernel modules require generated architecture headers.
           # kernel_oldconfig writes .config but does not run the Kbuild prepare phase.
+          # A direct make -C bypasses OpenWrt's top-level toolchain PATH setup,
+          # so expose the installed target compiler before invoking Kbuild.
+          toolchain_cc="$(find staging_dir/toolchain-* -type f -name aarch64-openwrt-linux-musl-gcc -print -quit)"
+          if [ -z "$toolchain_cc" ] || [ ! -x "$toolchain_cc" ]; then
+            echo "Installed AArch64 OpenWrt cross-compiler was not found." >&2
+            exit 1
+          fi
+          export PATH="$(dirname "$toolchain_cc"):$PATH"
           kernel_dir="${kernel_config%/.config}"
           make -C "$kernel_dir" -j1 V=s ARCH=arm64 CROSS_COMPILE=aarch64-openwrt-linux-musl- modules_prepare 2>&1 | tee failure-diagnostics/kernel-modules-prepare-Vs.log
           modules_prepare_rc=${PIPESTATUS[0]}
