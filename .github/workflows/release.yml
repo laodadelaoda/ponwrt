@@ -234,7 +234,7 @@ jobs:
           # kernel_oldconfig writes .config but does not run the Kbuild prepare phase.
           # A direct make -C bypasses OpenWrt's top-level toolchain PATH setup,
           # so expose the installed target compiler before invoking Kbuild.
-          toolchain_cc="$(find staging_dir/toolchain-* -type f -name aarch64-openwrt-linux-musl-gcc -print -quit)"
+          toolchain_cc="$(find staging_dir/toolchain-* -name aarch64-openwrt-linux-musl-gcc -print -quit)"
           if [ -z "$toolchain_cc" ] || [ ! -x "$toolchain_cc" ]; then
             echo "Installed AArch64 OpenWrt cross-compiler was not found." >&2
             exit 1
