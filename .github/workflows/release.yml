@@ -239,9 +239,11 @@ jobs:
             echo "Installed AArch64 OpenWrt cross-compiler was not found." >&2
             exit 1
           fi
+          toolchain_cc="$PWD/$toolchain_cc"
           export PATH="$(dirname "$toolchain_cc"):$PATH"
+          toolchain_prefix="${toolchain_cc%-gcc}-"
           kernel_dir="${kernel_config%/.config}"
-          make -C "$kernel_dir" -j1 V=s ARCH=arm64 CROSS_COMPILE=aarch64-openwrt-linux-musl- modules_prepare 2>&1 | tee failure-diagnostics/kernel-modules-prepare-Vs.log
+          make -C "$kernel_dir" -j1 V=s ARCH=arm64 CROSS_COMPILE="$toolchain_prefix" modules_prepare 2>&1 | tee failure-diagnostics/kernel-modules-prepare-Vs.log
           modules_prepare_rc=${PIPESTATUS[0]}
           echo "KERNEL_MODULES_PREPARE_EXIT=$modules_prepare_rc" | tee -a failure-diagnostics/rust-package-diagnostics.txt
           if [ "$modules_prepare_rc" -ne 0 ]; then
