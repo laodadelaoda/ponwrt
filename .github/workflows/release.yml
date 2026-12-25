@@ -128,8 +128,10 @@ jobs:
           restore-keys: |
             ponwrt-dl-airoha-
 
-      - name: Update feeds
-        run: ./scripts/feeds update -a
+      - name: Install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
 
       - name: Load repository signing key
         env:
@@ -148,7 +150,7 @@ jobs:
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
-          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          printf 'CONFIG_DEVEL=y\n' > .config.ci
           ./scripts/kconfig.pl + + \
             "configs/${SOC}.config" \
             configs/release.config .config.ci > .config
@@ -157,15 +159,6 @@ jobs:
           # selected profile. This prevents Image/Build from emitting all boards.
           sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
-
-          # Install only feed packages selected by the merged device config.
-          # This avoids unrelated feed packages introducing Kconfig conflicts.
-          mapfile -t feed_packages < <(
-            sed -n -E 's/^CONFIG_PACKAGE_(.*)=(y|m)$/\1/p' .config
-          )
-          if [ "${#feed_packages[@]}" -gt 0 ]; then
-            ./scripts/feeds install "${feed_packages[@]}"
-          fi
 
           make defconfig
 
@@ -186,17 +179,6 @@ jobs:
             exit 1
           fi
           echo "Verified single enabled device profile: $PROFILE"
-
-      - name: Cache compiler output
-        uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-${{ github.sha }}
-          restore-keys: |
-            ponwrt-ccache-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}-
-
-      - name: Download sources
-        run: make download -j"$(nproc)"
 
       - name: Build PON Rust package diagnostics
         if: inputs.diagnostics_only == true
@@ -282,7 +264,7 @@ jobs:
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set +e
-          make -j"$(nproc)"
+          make -j"$(nproc)" V=s
           build_rc=$?
           if [ "$build_rc" -ne 0 ]; then
             echo "Full build failed (exit $build_rc); collecting isolated verbose diagnostics."
