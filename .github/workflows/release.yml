@@ -195,11 +195,23 @@ jobs:
           make -j"$(nproc)"
           build_rc=$?
           if [ "$build_rc" -ne 0 ]; then
-            echo "Full build failed (exit $build_rc); collecting verbose target/linux/install diagnostics."
-            set -o pipefail
-            make -j1 V=s target/linux/install 2>&1 | tee "target-linux-install-${SOC}-${PROFILE}.log"
-            diagnostic_rc=${PIPESTATUS[0]}
-            echo "TARGET_LINUX_INSTALL_DIAGNOSTIC_EXIT=$diagnostic_rc"
+            diag_dir="build-failure-diagnostics"
+            mkdir -p "$diag_dir"
+
+            for package in airoha-pon-daemons airoha-ponctl; do
+              log="$diag_dir/$package.log"
+              echo "Collecting verbose diagnostics for $package."
+              make -j1 V=s "package/feeds/pon_userspace/$package/compile" >"$log" 2>&1
+              package_rc=$?
+              echo "$package diagnostic exit: $package_rc"
+            done
+
+            if [ -d logs/feeds/pon_userspace ]; then
+              find logs/feeds/pon_userspace -type f -name dump.txt \
+                -exec cp --parents {} "$diag_dir" \;
+            fi
+
+            echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
             exit "$build_rc"
           fi
 
@@ -234,7 +246,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ponwrt-${{ steps.selection.outputs.profile }}-failure-diagnostics
-          path: target-linux-install-${{ steps.selection.outputs.soc }}-${{ steps.selection.outputs.profile }}.log
+          path: build-failure-diagnostics/
           if-no-files-found: warn
           retention-days: 14
 
