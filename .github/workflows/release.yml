@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag
-        required: true
+        description: Release tag (required only when publishing a release)
+        required: false
         type: string
       device:
         description: Build exactly one device profile
@@ -40,9 +40,14 @@ on:
           - an7583:fiberhome_hg5580a-ubi
           - an7583:airoha_an7583-evb-multievb
       prerelease:
-        description: Mark as prerelease
+        description: Mark as prerelease when publishing
         required: true
         default: true
+        type: boolean
+      publish_release:
+        description: Create a GitHub Release after the firmware build
+        required: true
+        default: false
         type: boolean
 permissions:
   contents: read
@@ -60,6 +65,7 @@ jobs:
 
     steps:
       - name: Validate release tag
+        if: inputs.publish_release
         shell: bash
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -288,6 +294,7 @@ jobs:
           retention-days: 7
 
   release:
+    if: inputs.publish_release
     name: Create release
     needs: build
     runs-on: ubuntu-24.04
