@@ -44,6 +44,11 @@ on:
         required: true
         default: true
         type: boolean
+      publish_release:
+        description: Publish a GitHub Release after a successful build
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -308,6 +313,7 @@ jobs:
           retention-days: 7
 
   release:
+    if: inputs.publish_release
     name: Create release
     needs: build
     runs-on: ubuntu-24.04
