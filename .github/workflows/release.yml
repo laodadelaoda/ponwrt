@@ -1,5 +1,5 @@
-name: Release PonWrt
-run-name: Release PonWrt ${{ inputs.tag }} (${{ inputs.device }})
+name: PonWrt full firmware build
+run-name: PonWrt full firmware ${{ inputs.device }}
 
 on:
   workflow_dispatch:
