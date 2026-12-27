@@ -151,9 +151,9 @@ jobs:
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
-          printf 'CONFIG_DEVEL=y\\nCONFIG_CCACHE=y\\n' > .config.ci
-          ./scripts/kconfig.pl + + \\
-            "configs/${SOC}.config" \\
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          ./scripts/kconfig.pl + + \
+            "configs/${SOC}.config" \
             configs/release.config .config.ci > .config
 
           # Disable every device profile for this SoC, then enable only the
