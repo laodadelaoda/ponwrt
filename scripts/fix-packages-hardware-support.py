@@ -67,7 +67,7 @@ def main():
         for filename in filenames:
             if filename != "Makefile":
                 continue
-                makefile = Path(current_root) / filename
+            makefile = Path(current_root) / filename
             original = makefile.read_text()
             updated_lines = []
             changed = False
