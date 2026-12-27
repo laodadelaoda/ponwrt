@@ -144,20 +144,20 @@ jobs:
               if "USERID" not in line:
                   continue
               group_ids.update(
-                  re.findall(r"(?:^|[:\\s])([A-Za-z0-9_-]+)=\\d+", line)
+                  re.findall(r"(?:^|[:\s])([A-Za-z0-9_-]+)=\d+", line)
               )
 
           if not group_ids:
               raise SystemExit("hardware-support group declarations were not found")
 
-          pattern = re.compile(r"^([ \\t]*USERID\\s*:=)(.*)$")
+          pattern = re.compile(r"^([ \t]*USERID\s*:=)(.*)$")
           for makefile in feed_root.rglob("Makefile"):
               original = makefile.read_text()
               updated_lines = []
               changed = False
 
               for line in original.splitlines(keepends=True):
-                  match = pattern.match(line.rstrip("\\r\\n"))
+                  match = pattern.match(line.rstrip("\r\n"))
                   if not match:
                       updated_lines.append(line)
                       continue
@@ -167,17 +167,18 @@ jobs:
                   kept_fields = []
                   for field in fields:
                       entries = field.split(",")
-                      entries = [
-                          entry for entry in entries
-                          if not re.fullmatch(r"\\s*([A-Za-z0-9_-]+)=\\d+\\s*", entry)
-                          or re.fullmatch(r"\\s*([A-Za-z0-9_-]+)=\\d+\\s*", entry).group(1) not in group_ids
-                      ]
-                      if entries and any(entry.strip() for entry in entries):
-                          kept_fields.append(",".join(entries))
+                      kept_entries = []
+                      for entry in entries:
+                          item = re.fullmatch(r"\s*([A-Za-z0-9_-]+)=\d+\s*", entry)
+                          if item and item.group(1) in group_ids:
+                              continue
+                          kept_entries.append(entry)
+                      if kept_entries and any(entry.strip() for entry in kept_entries):
+                          kept_fields.append(",".join(kept_entries))
 
                   new_line = prefix + ":".join(kept_fields)
-                  if line.endswith("\\n"):
-                      new_line += "\\n"
+                  if line.endswith("\n"):
+                      new_line += "\n"
                   if new_line != line:
                       changed = True
                   updated_lines.append(new_line)
