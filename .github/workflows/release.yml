@@ -140,7 +140,7 @@ jobs:
         run: |
           if [ -n "$PONWRT_APK_PRIVATE_KEY" ]; then
             umask 077
-            printf '%s\\n' "$PONWRT_APK_PRIVATE_KEY" > private-key.pem
+            printf '%s\n' "$PONWRT_APK_PRIVATE_KEY" > private-key.pem
             openssl ec -in private-key.pem -pubout -out public-key.pem
           fi
 
@@ -213,17 +213,11 @@ jobs:
             diag_dir="build-failure-diagnostics"
             mkdir -p "$diag_dir"
 
-            echo "==== Capture airoha-ponctl package build log ===="
+            echo "==== Capture Python3 host build error ===="
             set -o pipefail
-            make -j1 V=s package/feeds/pon_userspace/airoha-ponctl/compile 2>&1 | tee "$diag_dir/airoha-ponctl-compile.log"
-            ponctl_rc=${PIPESTATUS[0]}
-            echo "airoha-ponctl diagnostic compile exit: $ponctl_rc"
-
-            echo "==== Collect package failure logs ===="
-            if [ -d logs ]; then
-              find logs -type f \\( -iname '*airoha-ponctl*' -o -name dump.txt \\) \\
-                -exec cp --parents {} "$diag_dir" \\;
-            fi
+            make -j1 V=s package/feeds/packages/python3/host/compile 2>&1 | tee "$diag_dir/python3-host-compile.log"
+            python3_rc=${PIPESTATUS[0]}
+            echo "Python3 host diagnostic compile exit: $python3_rc"
 
             echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
             exit "$build_rc"
@@ -275,25 +269,25 @@ jobs:
           test -d "$target_dir"
           mkdir -p release
           mapfile -d '' files < <(
-            find "$target_dir" -maxdepth 1 -type f \\
-              \\( -name "*${PROFILE}*sysupgrade*" \\
-                 -o -name "*${PROFILE}*recovery*" \\
-                 -o -name "*${PROFILE}*preloader*" \\
-                 -o -name "*${PROFILE}*bl31*" \\) -print0
+            find "$target_dir" -maxdepth 1 -type f \
+              \( -name "*${PROFILE}*sysupgrade*" \
+                 -o -name "*${PROFILE}*recovery*" \
+                 -o -name "*${PROFILE}*preloader*" \
+                 -o -name "*${PROFILE}*bl31*" \) -print0
           )
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No firmware files found for profile $PROFILE" >&2
-            find "$target_dir" -maxdepth 1 -type f -printf '%f\\n' | sort
+            find "$target_dir" -maxdepth 1 -type f -printf '%f\n' | sort
             exit 1
           fi
-          printf '%s\\n' "${files[@]}" | sort
+          printf '%s\n' "${files[@]}" | sort
           for required in sysupgrade recovery preloader bl31; do
-            if ! printf '%s\\n' "${files[@]}" | grep -q "$required"; then
+            if ! printf '%s\n' "${files[@]}" | grep -q "$required"; then
               echo "Selected profile is missing required $required artifact; refusing to publish an incomplete package." >&2
               exit 1
             fi
           done
-          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \\
+          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \
             -C "$target_dir" "${files[@]#"$target_dir"/}"
 
       - name: Upload selected firmware
