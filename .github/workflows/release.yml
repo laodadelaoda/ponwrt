@@ -212,9 +212,16 @@ jobs:
             diag_dir="build-failure-diagnostics"
             mkdir -p "$diag_dir"
 
-            if [ -d logs/feeds/pon_userspace ]; then
-              find logs/feeds/pon_userspace -type f -name dump.txt \
-                -exec cp --parents {} "$diag_dir" \;
+            echo "==== Capture airoha-ponctl package build log ===="
+            set -o pipefail
+            make -j1 V=s package/feeds/pon_userspace/airoha-ponctl/compile 2>&1 | tee "$diag_dir/airoha-ponctl-compile.log"
+            ponctl_rc=${PIPESTATUS[0]}
+            echo "airoha-ponctl diagnostic compile exit: $ponctl_rc"
+
+            echo "==== Collect package failure logs ===="
+            if [ -d logs ]; then
+              find logs -type f \\( -iname '*airoha-ponctl*' -o -name dump.txt \\) \
+                -exec cp --parents {} "$diag_dir" \\;
             fi
 
             echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
