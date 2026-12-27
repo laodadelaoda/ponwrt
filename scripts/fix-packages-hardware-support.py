@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[2] / "feeds" / "packages"
+ROOT = Path(__file__).resolve().parents[1] / "feeds" / "packages"
 
 CHANGES = {
     "libs/alsa-lib/Makefile": [
