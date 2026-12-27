@@ -134,6 +134,26 @@ jobs:
           ./scripts/feeds install -a
           python3 scripts/fix-packages-hardware-support.py
 
+          # Host Python is a build tool; curses is optional and must not bind
+          # against the target/staged ncurses headers or libraries.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("feeds/packages/lang/python/python3/Makefile")
+          content = path.read_text()
+          anchor = "\tpy_cv_module__tkinter=n/a \\\n\tac_cv_working_openssl_hashlib=yes \\\n"
+          replacement = (
+              "\tpy_cv_module__tkinter=n/a \\\n"
+              "\tpy_cv_module__curses=n/a \\\n"
+              "\tpy_cv_module__curses_panel=n/a \\\n"
+              "\tac_cv_working_openssl_hashlib=yes \\\n"
+          )
+          if content.count(anchor) != 1:
+              raise SystemExit("Unexpected ImmortalWrt Python host configure block")
+          if "py_cv_module__curses=n/a" in content:
+              raise SystemExit("Python host curses workaround already exists")
+          path.write_text(content.replace(anchor, replacement, 1))
+          PY
+
       - name: Load repository signing key
         env:
           PONWRT_APK_PRIVATE_KEY: ${{ secrets.PONWRT_APK_PRIVATE_KEY }}
