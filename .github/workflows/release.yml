@@ -220,8 +220,8 @@ jobs:
 
             echo "==== Collect package failure logs ===="
             if [ -d logs ]; then
-              find logs -type f \\( -iname '*airoha-ponctl*' -o -name dump.txt \\) \
-                -exec cp --parents {} "$diag_dir" \\;
+              find logs -type f \( -iname '*airoha-ponctl*' -o -name dump.txt \) \
+                -exec cp --parents {} "$diag_dir" \;
             fi
 
             echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
