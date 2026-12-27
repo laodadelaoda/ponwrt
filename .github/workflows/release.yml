@@ -134,6 +134,9 @@ jobs:
           ./scripts/feeds install -a
           sed -i 's/^  USERID:=saned:scanner$/  USERID:=saned/' package/feeds/packages/sane-backends/Makefile
           sed -i 's/^  USERID:=tvheadend:dvb=49$/  USERID:=tvheadend/' package/feeds/packages/tvheadend/Makefile
+          sed -i 's/^  USERID:=pipewire:pipewire:audio=29,audio-capture=32,midi=55$/  USERID:=pipewire:pipewire/' package/feeds/packages/sound/pipewire/Makefile
+          sed -i 's/^  USERID:=ustreamer:video-capture=36:video=40$/  USERID:=ustreamer/' package/feeds/packages/multimedia/ustreamer/Makefile
+          sed -i 's/^  USERID:=p910nd=393:lp=7$/  USERID:=p910nd=393/' package/feeds/packages/net/p910nd/Makefile
 
       - name: Load repository signing key
         env:
