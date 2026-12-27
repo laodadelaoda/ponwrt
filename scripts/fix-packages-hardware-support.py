@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SYSTEM_MAKEFILE = ROOT / "package" / "system" / "hardware-support" / "Makefile"
 FEED_ROOT = ROOT / "package" / "feeds"
 
-USERID_LINE = re.compile(r"^([ \\t]*USERID\\s*:=)(.*)$")
-GROUP_ENTRY = re.compile(r"^\\s*([A-Za-z0-9_-]+)=\\d+\\s*$")
-GROUP_DECLARATION = re.compile(r"(?:^|[:\\s])([A-Za-z0-9_-]+)=\\d+")
+USERID_LINE = re.compile(r"^([ \t]*USERID\s*:=)(.*)$")
+GROUP_ENTRY = re.compile(r"^\s*([A-Za-z0-9_-]+)=\d+\s*$")
+GROUP_DECLARATION = re.compile(r"(?:^|[:\s])([A-Za-z0-9_-]+)=\d+")
 
 
 def hardware_group_ids():
@@ -56,7 +56,7 @@ def main():
         changed = False
 
         for line in original.splitlines(keepends=True):
-            body = line.rstrip("\\r\\n")
+            body = line.rstrip("\r\n")
             match = USERID_LINE.match(body)
             if not match:
                 updated_lines.append(line)
@@ -64,10 +64,10 @@ def main():
 
             prefix, value = match.groups()
             updated = prefix + remove_owned_groups(value, owned_groups)
-            if line.endswith("\\r\\n"):
-                updated += "\\r\\n"
-            elif line.endswith("\\n"):
-                updated += "\\n"
+            if line.endswith("\r\n"):
+                updated += "\r\n"
+            elif line.endswith("\n"):
+                updated += "\n"
 
             if updated != line:
                 changed = True
