@@ -190,6 +190,15 @@ jobs:
       - name: Download sources
         run: make download -j"$(nproc)"
 
+      - name: Install host tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "==== Install OpenWrt host tools ===="
+          make tools/install -j"$(nproc)"
+          test -x staging_dir/host/bin/sed
+          echo "Verified host sed: staging_dir/host/bin/sed"
+
       - name: Verify PON Rust packages
         shell: bash
         run: |
