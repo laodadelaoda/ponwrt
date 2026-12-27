@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove feed-owned numeric groups already provided by PonWrt hardware-support."""
 from pathlib import Path
+import os
 import re
 import sys
 
@@ -50,7 +51,23 @@ def main():
     owned_groups = hardware_group_ids()
     changed_files = 0
 
-    for makefile in FEED_ROOT.rglob("Makefile"):
+    # Installed feed directories under package/feeds are symlinks. Path.rglob()
+    # does not recurse into them, so walk them explicitly and avoid symlink loops.
+    seen_dirs = set()
+    for current_root, dirnames, filenames in os.walk(FEED_ROOT, followlinks=True):
+        real_root = os.path.realpath(current_root)
+        if real_root in seen_dirs:
+            dirnames[:] = []
+            continue
+        seen_dirs.add(real_root)
+        dirnames[:] = [
+            dirname for dirname in dirnames
+            if os.path.realpath(os.path.join(current_root, dirname)) not in seen_dirs
+        ]
+        for filename in filenames:
+            if filename != "Makefile":
+                continue
+            makefile = Path(current_root) / filename
         original = makefile.read_text()
         updated_lines = []
         changed = False
