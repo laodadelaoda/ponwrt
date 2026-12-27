@@ -97,7 +97,6 @@ HOST_CONFIGURE_ARGS += \
 	--without-manpages \
 	--without-profile \
 	--without-tests \
-	--enable-widec \
 	--without-curses-h \
 	--with-terminfo-dirs=$(STAGING_DIR_HOST)/share/terminfo \
 	--with-default-terminfo-dir=$(STAGING_DIR_HOST)/share/terminfo \
