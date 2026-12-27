@@ -199,23 +199,6 @@ jobs:
           test -x staging_dir/host/bin/sed
           echo "Verified host sed: staging_dir/host/bin/sed"
 
-      - name: Verify PON Rust packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build-failure-diagnostics
-          for package in airoha-pon-daemons airoha-ponctl; do
-            log="build-failure-diagnostics/${package}-preflight.log"
-            echo "==== Rust package preflight: ${package} ===="
-            if ! make -j1 V=s "package/feeds/pon_userspace/${package}/compile" >"$log" 2>&1; then
-              echo "FAILED: ${package}; last 120 log lines:"
-              tail -n 120 "$log"
-              exit 1
-            fi
-            echo "PASSED: ${package}"
-          done
-          echo "Both PON Rust packages passed independent compile checks."
-
       - name: Build selected device
         shell: bash
         env:
@@ -228,14 +211,6 @@ jobs:
           if [ "$build_rc" -ne 0 ]; then
             diag_dir="build-failure-diagnostics"
             mkdir -p "$diag_dir"
-
-            for package in airoha-pon-daemons airoha-ponctl; do
-              log="$diag_dir/$package.log"
-              echo "Collecting verbose diagnostics for $package."
-              make -j1 V=s "package/feeds/pon_userspace/$package/compile" >"$log" 2>&1
-              package_rc=$?
-              echo "$package diagnostic exit: $package_rc"
-            done
 
             if [ -d logs/feeds/pon_userspace ]; then
               find logs/feeds/pon_userspace -type f -name dump.txt \
