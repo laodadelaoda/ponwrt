@@ -37,12 +37,12 @@ def remove_owned_groups(value, owned_groups):
 
     for field in fields[1:]:
         entries = [
-            entry for entry in re.split(r"[,\\s]+", field.strip())
+            entry for entry in re.split(r"[,\s]+", field.strip())
             if entry
         ]
         kept_entries = []
         for entry in entries:
-            match = re.fullmatch(r"([A-Za-z0-9_-]+)(?:=\\d+)?", entry)
+            match = re.fullmatch(r"([A-Za-z0-9_-]+)(?:=\d+)?", entry)
             if match and match.group(1) in owned_groups:
                 continue
             kept_entries.append(entry)
