@@ -132,11 +132,60 @@ jobs:
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          sed -i 's/^  USERID:=saned:scanner$/  USERID:=saned/' package/feeds/packages/sane-backends/Makefile
-          sed -i 's/^  USERID:=tvheadend:dvb=49$/  USERID:=tvheadend/' package/feeds/packages/tvheadend/Makefile
-          sed -i 's/^  USERID:=pipewire:pipewire:audio=29,audio-capture=32,midi=55$/  USERID:=pipewire:pipewire/' package/feeds/packages/sound/pipewire/Makefile
-          sed -i 's/^  USERID:=ustreamer:video-capture=36:video=40$/  USERID:=ustreamer/' package/feeds/packages/multimedia/ustreamer/Makefile
-          sed -i 's/^  USERID:=p910nd=393:lp=7$/  USERID:=p910nd=393/' package/feeds/packages/net/p910nd/Makefile
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          system_makefile = pathlib.Path("package/system/hardware-support/Makefile")
+          feed_root = pathlib.Path("package/feeds")
+          group_ids = set()
+
+          for line in system_makefile.read_text().splitlines():
+              if "USERID" not in line:
+                  continue
+              group_ids.update(
+                  re.findall(r"(?:^|[:\\s])([A-Za-z0-9_-]+)=\\d+", line)
+              )
+
+          if not group_ids:
+              raise SystemExit("hardware-support group declarations were not found")
+
+          pattern = re.compile(r"^([ \\t]*USERID\\s*:=)(.*)$")
+          for makefile in feed_root.rglob("Makefile"):
+              original = makefile.read_text()
+              updated_lines = []
+              changed = False
+
+              for line in original.splitlines(keepends=True):
+                  match = pattern.match(line.rstrip("\\r\\n"))
+                  if not match:
+                      updated_lines.append(line)
+                      continue
+
+                  prefix, value = match.groups()
+                  fields = value.split(":")
+                  kept_fields = []
+                  for field in fields:
+                      entries = field.split(",")
+                      entries = [
+                          entry for entry in entries
+                          if not re.fullmatch(r"\\s*([A-Za-z0-9_-]+)=\\d+\\s*", entry)
+                          or re.fullmatch(r"\\s*([A-Za-z0-9_-]+)=\\d+\\s*", entry).group(1) not in group_ids
+                      ]
+                      if entries and any(entry.strip() for entry in entries):
+                          kept_fields.append(",".join(entries))
+
+                  new_line = prefix + ":".join(kept_fields)
+                  if line.endswith("\\n"):
+                      new_line += "\\n"
+                  if new_line != line:
+                      changed = True
+                  updated_lines.append(new_line)
+
+              if changed:
+                  makefile.write_text("".join(updated_lines))
+
+          PY
 
       - name: Load repository signing key
         env:
@@ -144,7 +193,7 @@ jobs:
         run: |
           if [ -n "$PONWRT_APK_PRIVATE_KEY" ]; then
             umask 077
-            printf '%s\n' "$PONWRT_APK_PRIVATE_KEY" > private-key.pem
+            printf '%s\\n' "$PONWRT_APK_PRIVATE_KEY" > private-key.pem
             openssl ec -in private-key.pem -pubout -out public-key.pem
           fi
 
@@ -155,15 +204,15 @@ jobs:
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
           set -euo pipefail
-          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
-          ./scripts/kconfig.pl + + \
-            "configs/${SOC}.config" \
+          printf 'CONFIG_DEVEL=y\\nCONFIG_CCACHE=y\\n' > .config.ci
+          ./scripts/kconfig.pl + + \\
+            "configs/${SOC}.config" \\
             configs/release.config .config.ci > .config
 
           # Disable every device profile for this SoC, then enable only the
           # selected profile. This prevents Image/Build from emitting all boards.
           sed -i -E "/^CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_.*=y$/ { s/^/# /; s/=y$/ is not set/; }" .config
-          printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
+          printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\\n' "$SOC" "$PROFILE" >> .config
           make defconfig
 
           grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
@@ -225,8 +274,8 @@ jobs:
 
             echo "==== Collect package failure logs ===="
             if [ -d logs ]; then
-              find logs -type f \( -iname '*airoha-ponctl*' -o -name dump.txt \) \
-                -exec cp --parents {} "$diag_dir" \;
+              find logs -type f \\( -iname '*airoha-ponctl*' -o -name dump.txt \\) \\
+                -exec cp --parents {} "$diag_dir" \\;
             fi
 
             echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
@@ -279,25 +328,25 @@ jobs:
           test -d "$target_dir"
           mkdir -p release
           mapfile -d '' files < <(
-            find "$target_dir" -maxdepth 1 -type f \
-              \( -name "*${PROFILE}*sysupgrade*" \
-                 -o -name "*${PROFILE}*recovery*" \
-                 -o -name "*${PROFILE}*preloader*" \
-                 -o -name "*${PROFILE}*bl31*" \) -print0
+            find "$target_dir" -maxdepth 1 -type f \\
+              \\( -name "*${PROFILE}*sysupgrade*" \\
+                 -o -name "*${PROFILE}*recovery*" \\
+                 -o -name "*${PROFILE}*preloader*" \\
+                 -o -name "*${PROFILE}*bl31*" \\) -print0
           )
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No firmware files found for profile $PROFILE" >&2
-            find "$target_dir" -maxdepth 1 -type f -printf '%f\n' | sort
+            find "$target_dir" -maxdepth 1 -type f -printf '%f\\n' | sort
             exit 1
           fi
-          printf '%s\n' "${files[@]}" | sort
+          printf '%s\\n' "${files[@]}" | sort
           for required in sysupgrade recovery preloader bl31; do
-            if ! printf '%s\n' "${files[@]}" | grep -q "$required"; then
+            if ! printf '%s\\n' "${files[@]}" | grep -q "$required"; then
               echo "Selected profile is missing required $required artifact; refusing to publish an incomplete package." >&2
               exit 1
             fi
           done
-          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \
+          tar --zstd -cf "release/ponwrt-${PROFILE}.tar.zst" \\
             -C "$target_dir" "${files[@]#"$target_dir"/}"
 
       - name: Upload selected firmware
