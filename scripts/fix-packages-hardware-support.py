@@ -29,19 +29,28 @@ def hardware_group_ids():
 
 
 def remove_owned_groups(value, owned_groups):
-    kept_fields = []
-    for field in value.split(":"):
+    # USERID uses the first colon-delimited field for the user and the
+    # following fields for groups. A group may be written as "name" or
+    # "name=gid"; remove owned groups in either form, never the user field.
+    fields = value.split(":")
+    kept_fields = fields[:1]
+
+    for field in fields[1:]:
+        entries = [
+            entry for entry in re.split(r"[,\\s]+", field.strip())
+            if entry
+        ]
         kept_entries = []
-        for entry in field.split(","):
-            match = GROUP_ENTRY.fullmatch(entry)
+        for entry in entries:
+            match = re.fullmatch(r"([A-Za-z0-9_-]+)(?:=\\d+)?", entry)
             if match and match.group(1) in owned_groups:
                 continue
             kept_entries.append(entry)
 
-        if kept_entries and any(entry.strip() for entry in kept_entries):
-            kept_fields.append(",".join(kept_entries))
+        if kept_entries:
+            kept_fields.append(" ".join(kept_entries))
 
-    return ":".join(kept_fields)
+    return ":".join(kept_fields).rstrip(":")
 
 
 def main():
