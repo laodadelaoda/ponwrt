@@ -133,6 +133,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           sed -i 's/^  USERID:=saned:scanner$/  USERID:=saned/' package/feeds/packages/sane-backends/Makefile
+          sed -i 's/^  USERID:=tvheadend:dvb=49$/  USERID:=tvheadend/' package/feeds/packages/tvheadend/Makefile
 
       - name: Load repository signing key
         env:
