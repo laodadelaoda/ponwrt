@@ -132,61 +132,12 @@ jobs:
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          python3 - <<'PY'
-          import pathlib
-          import re
-
-          system_makefile = pathlib.Path("package/system/hardware-support/Makefile")
-          feed_root = pathlib.Path("package/feeds")
-          group_ids = set()
-
-          for line in system_makefile.read_text().splitlines():
-              if "USERID" not in line:
-                  continue
-              group_ids.update(
-                  re.findall(r"(?:^|[:\s])([A-Za-z0-9_-]+)=\d+", line)
-              )
-
-          if not group_ids:
-              raise SystemExit("hardware-support group declarations were not found")
-
-          pattern = re.compile(r"^([ \t]*USERID\s*:=)(.*)$")
-          for makefile in feed_root.rglob("Makefile"):
-              original = makefile.read_text()
-              updated_lines = []
-              changed = False
-
-              for line in original.splitlines(keepends=True):
-                  match = pattern.match(line.rstrip("\r\n"))
-                  if not match:
-                      updated_lines.append(line)
-                      continue
-
-                  prefix, value = match.groups()
-                  fields = value.split(":")
-                  kept_fields = []
-                  for field in fields:
-                      entries = field.split(",")
-                      kept_entries = []
-                      for entry in entries:
-                          item = re.fullmatch(r"\s*([A-Za-z0-9_-]+)=\d+\s*", entry)
-                          if item and item.group(1) in group_ids:
-                              continue
-                          kept_entries.append(entry)
-                      if kept_entries and any(entry.strip() for entry in kept_entries):
-                          kept_fields.append(",".join(kept_entries))
-
-                  new_line = prefix + ":".join(kept_fields)
-                  if line.endswith("\n"):
-                      new_line += "\n"
-                  if new_line != line:
-                      changed = True
-                  updated_lines.append(new_line)
-
-              if changed:
-                  makefile.write_text("".join(updated_lines))
-
-          PY
+          patch_file="$GITHUB_WORKSPACE/patches/feeds/packages/0001-hardware-support-group-ownership.patch"
+          if (cd feeds/packages && git apply --reverse --check "$patch_file"); then
+            echo "Hardware-support group ownership is already fixed upstream."
+          else
+            (cd feeds/packages && git apply --check "$patch_file" && git apply "$patch_file")
+          fi
 
       - name: Load repository signing key
         env:

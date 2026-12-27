@@ -1,0 +1,194 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] packages: align dependencies with hardware-support groups
+
+Backport the OpenWrt hardware-support dependency changes to the
+configured ImmortalWrt 25.12 packages feed. Keep shared groups owned
+by hardware-support and use its fixed GIDs where packages declare them.
+
+---
+ libs/alsa-lib/Makefile          |  4 ++--
+ sound/mpd/Makefile              | 14 +++++++-------
+ sound/shairport-sync/Makefile   |  4 ++--
+ libs/libdrm/Makefile            |  3 ++-
+ libs/libevdev/Makefile          |  3 ++-
+ utils/sane-backends/Makefile    |  6 +++---
+ multimedia/tvheadend/Makefile   |  5 +++--
+ net/p910nd/Makefile             |  3 ++-
+ 8 files changed, 23 insertions(+), 19 deletions(-)
+
+diff --git a/libs/alsa-lib/Makefile b/libs/alsa-lib/Makefile
+--- a/libs/alsa-lib/Makefile
++++ b/libs/alsa-lib/Makefile
+@@ -9,3 +9,3 @@
+ PKG_NAME:=alsa-lib
+ PKG_VERSION:=1.2.11
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+@@ -31,7 +31,7 @@ define Package/alsa-lib
+   CATEGORY:=Libraries
+   TITLE:=ALSA (Advanced Linux Sound Architecture) library
+   URL:=https://www.alsa-project.org/
+-  DEPENDS:=@AUDIO_SUPPORT +kmod-sound-core +libpthread +librt
++  DEPENDS:=audio-support +kmod-sound-core +libpthread +librt
+   LICENSE:=LGPL-2.1-or-later
+   LICENSE_FILES:=COPYING
+ endef
+
+diff --git a/sound/mpd/Makefile b/sound/mpd/Makefile
+--- a/sound/mpd/Makefile
++++ b/sound/mpd/Makefile
+@@ -7,3 +7,3 @@
+ PKG_NAME:=mpd
+ PKG_VERSION:=0.23.16
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+@@ -18,4 +18,4 @@
+ PKG_CONFIG_DEPENDS:= \
+-	CONFIG_AUDIO_SUPPORT \
++	CONFIG_PACKAGE_audio-support \
+ 	CONFIG_BUILD_PATENTED \
+ 	CONFIG_IPV6 \
+@@ -34,5 +34,5 @@ define Package/mpd/Default
+   URL:=https://www.musicpd.org/
+   DEPENDS:= +zlib +libcurl +libpthread +libmpdclient +boost $(ICONV_DEPENDS) +libfmt \
+-            +AUDIO_SUPPORT:alsa-lib +libexpat +libflac +libid3tag +libfaad2 +libopus
++            +PACKAGE_audio-support:alsa-lib +libexpat +libflac +libid3tag +libfaad2 +libopus
+   USERID:=mpd:mpd
+ endef
+@@ -48,5 +48,5 @@ define Package/mpd-full
+ $(call Package/mpd/Default)
+   TITLE+= (full)
+-  DEPENDS+= +AUDIO_SUPPORT:pulseaudio +libvorbis +libmms +libnpupnp +libshout +yajl \
++  DEPENDS+= +PACKAGE_audio-support:pulseaudio +libvorbis +libmms +libnpupnp +libshout +yajl \
+             +libffmpeg +lame-lib +libsoxr +!BUILD_PATENTED:libmad
+   PROVIDES:=mpd
+@@ -157,4 +157,4 @@
+ 	-Dwave_encoder=true \
+ 	-Dlibsamplerate=disabled \
+-	-Dalsa=$(if $(CONFIG_AUDIO_SUPPORT),en,dis)abled \
++	-Dalsa=$(if $(CONFIG_PACKAGE_audio-support),en,dis)abled \
+ 	-Dao=disabled \
+@@ -188,4 +188,4 @@
+ 	-Dfifo=true \
+ 	-Dpipe=true \
+-	-Dpulse=$(if $(CONFIG_AUDIO_SUPPORT),en,dis)abled \
++	-Dpulse=$(if $(CONFIG_PACKAGE_audio-support),en,dis)abled \
+ 	-Drecorder=true \
+@@ -196,3 +196,3 @@
+-ifeq ($(CONFIG_AUDIO_SUPPORT),y)
++ifeq ($(CONFIG_PACKAGE_audio-support),y)
+ 	TARGET_LDFLAGS += -Wl,-rpath-link=$(STAGING_DIR)/usr/lib/pulseaudio
+ endif
+
+diff --git a/sound/shairport-sync/Makefile b/sound/shairport-sync/Makefile
+--- a/sound/shairport-sync/Makefile
++++ b/sound/shairport-sync/Makefile
+@@ -8,3 +8,3 @@
+ PKG_NAME:=shairport-sync
+ PKG_VERSION:=4.3.6
+-PKG_RELEASE:=2
++PKG_RELEASE:=3
+@@ -29,6 +29,6 @@ define Package/shairport-sync/default
+   SECTION:=sound
+   CATEGORY:=Sound
+   TITLE:=AirPlay compatible audio player
+-  DEPENDS:=@AUDIO_SUPPORT +libpthread +alsa-lib +libalac +libconfig +libdaemon +libpopt +libplist +libsodium +libgcrypt +libffmpeg-full +libuuid +nqptp +libmosquitto
++  DEPENDS:=audio-support +libpthread +alsa-lib +libalac +libconfig +libdaemon +libpopt +libplist +libsodium +libgcrypt +libffmpeg-full +libuuid +nqptp +libmosquitto
+   PROVIDES:=shairport-sync
+   URL:=https://github.com/mikebrady/shairport-sync
+
+diff --git a/libs/libdrm/Makefile b/libs/libdrm/Makefile
+--- a/libs/libdrm/Makefile
++++ b/libs/libdrm/Makefile
+@@ -7,3 +7,3 @@
+ PKG_NAME:=libdrm
+ PKG_VERSION:=2.4.123
+-PKG_RELEASE:=2
++PKG_RELEASE:=3
+@@ -31,4 +31,5 @@ define Package/libdrm/Default
+   SUBMENU:=Video
+   TITLE:=libdrm
+   URL:=https://dri.freedesktop.org/
++  DEPENDS:=video-support
+ endef
+
+diff --git a/libs/libevdev/Makefile b/libs/libevdev/Makefile
+--- a/libs/libevdev/Makefile
++++ b/libs/libevdev/Makefile
+@@ -6,3 +6,3 @@
+ PKG_NAME:=libevdev
+ PKG_VERSION:=1.13.4
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+@@ -22,4 +22,5 @@ define Package/libevdev
+   CATEGORY:=Libraries
+   TITLE:=a wrapper library for evdev devices
+   URL:=https://www.freedesktop.org/wiki/Software/libevdev/
++  DEPENDS:=input-support
+ endef
+
+diff --git a/utils/sane-backends/Makefile b/utils/sane-backends/Makefile
+--- a/utils/sane-backends/Makefile
++++ b/utils/sane-backends/Makefile
+@@ -10,3 +10,3 @@
+ PKG_NAME:=sane-backends
+ PKG_VERSION:=1.4.0
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+@@ -126,7 +126,7 @@ define Package/sane-daemon
+ $(call Package/sane-backends/Default)
+   SECTION:=utils
+   CATEGORY:=Utilities
+-  DEPENDS:=+libsane
++  DEPENDS:=scanner-support +libsane
+   TITLE+= (network daemon)
+-  USERID:=saned:scanner
++  USERID:=saned:scanner=47
+ endef
+
+diff --git a/multimedia/tvheadend/Makefile b/multimedia/tvheadend/Makefile
+--- a/multimedia/tvheadend/Makefile
++++ b/multimedia/tvheadend/Makefile
+@@ -1,4 +1,4 @@
+ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=tvheadend
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+@@ -33,16 +33,17 @@ define Package/tvheadend
+   SECTION:=multimedia
+   CATEGORY:=Multimedia
+   TITLE:=TV streaming server
+   MENU:=1
+-  USERID:=tvheadend:dvb
++  USERID:=tvheadend:dvb=49
+   URL:=https://tvheadend.org
+   MAINTAINER:=Marius Dinu <m95d+git@psihoexpert.ro>
+   DEPENDS:= \
++	dvb-support \
+ 	+librt \
+ 	+libffi \
+ 	+libopenssl \
+ 	+libiconv-full \
+ 	+zlib \
+ 	+TVHEADEND_AVAHI_SUPPORT:libavahi-client \
+ 	+TVHEADEND_REGEX_PCRE2:libpcre2 \
+ 	+BUILD_PATENTED&&TVHEADEND_CSA:libdvbcsa
+
+diff --git a/net/p910nd/Makefile b/net/p910nd/Makefile
+--- a/net/p910nd/Makefile
++++ b/net/p910nd/Makefile
+@@ -9,3 +9,3 @@
+ PKG_NAME:=p910nd
+ PKG_VERSION:=0.97
+-PKG_RELEASE:=14
++PKG_RELEASE:=15
+@@ -25,7 +25,8 @@ define Package/p910nd
+   SECTION:=net
+   CATEGORY:=Network
+   SUBMENU:=Printing
+   TITLE:=A small non-spooling printer server
+   URL:=http://p910nd.sourceforge.net
++  DEPENDS:=printer-support
+   USERID:=p910nd=393:lp=7
+ endef
