@@ -67,34 +67,34 @@ def main():
         for filename in filenames:
             if filename != "Makefile":
                 continue
-            makefile = Path(current_root) / filename
-        original = makefile.read_text()
-        updated_lines = []
-        changed = False
-
-        for line in original.splitlines(keepends=True):
-            body = line.rstrip("\r\n")
-            match = USERID_LINE.match(body)
-            if not match:
-                updated_lines.append(line)
-                continue
-
-            prefix, value = match.groups()
-            updated = prefix + remove_owned_groups(value, owned_groups)
-            if line.endswith("\r\n"):
-                updated += "\r\n"
-            elif line.endswith("\n"):
-                updated += "\n"
-
-            if updated != line:
-                changed = True
-            updated_lines.append(updated)
-
-        if changed:
-            makefile.write_text("".join(updated_lines))
-            changed_files += 1
-            print(f"Adjusted {makefile.relative_to(ROOT)}")
-
+                makefile = Path(current_root) / filename
+            original = makefile.read_text()
+            updated_lines = []
+            changed = False
+    
+            for line in original.splitlines(keepends=True):
+                body = line.rstrip("\r\n")
+                match = USERID_LINE.match(body)
+                if not match:
+                    updated_lines.append(line)
+                    continue
+    
+                prefix, value = match.groups()
+                updated = prefix + remove_owned_groups(value, owned_groups)
+                if line.endswith("\r\n"):
+                    updated += "\r\n"
+                elif line.endswith("\n"):
+                    updated += "\n"
+    
+                if updated != line:
+                    changed = True
+                updated_lines.append(updated)
+    
+            if changed:
+                makefile.write_text("".join(updated_lines))
+                changed_files += 1
+                print(f"Adjusted {makefile.relative_to(ROOT)}")
+    
     print(
         f"Hardware-support ownership: {len(owned_groups)} groups checked; "
         f"{changed_files} feed Makefile(s) adjusted."
