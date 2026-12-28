@@ -233,11 +233,11 @@ jobs:
             diag_dir="build-failure-diagnostics"
             mkdir -p "$diag_dir"
 
-            echo "==== Capture Python3 host build error ===="
-            set -o pipefail
-            make -j1 V=s package/feeds/packages/python3/host/compile 2>&1 | tee "$diag_dir/python3-host-compile.log"
-            python3_rc=${PIPESTATUS[0]}
-            echo "Python3 host diagnostic compile exit: $python3_rc"
+            echo "==== Capture failed airoha-ponctl package build ===="
+            set +e
+            make -j1 V=s package/feeds/pon_userspace/airoha-ponctl/compile 2>&1 | tee "$diag_dir/airoha-ponctl-compile.log"
+            ponctl_rc=${PIPESTATUS[0]}
+            echo "airoha-ponctl diagnostic compile exit: $ponctl_rc"
 
             echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
             exit "$build_rc"
