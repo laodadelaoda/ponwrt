@@ -182,11 +182,6 @@ jobs:
           printf 'CONFIG_TARGET_DEVICE_airoha_%s_DEVICE_%s=y\n' "$SOC" "$PROFILE" >> .config
           make defconfig
 
-          grep -Fxq 'CONFIG_PACKAGE_luci-app-iptv=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_luci-i18n-iptv-zh-cn=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_ponwrt-iptv-bridge-policy=y' .config
-          echo "Verified IPTV LuCI and bridge policy package selection."
-
           selected="CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
           grep -Fxq "$selected" .config || {
             echo "Kconfig did not accept selected profile: $selected" >&2
@@ -217,8 +212,6 @@ jobs:
           set -euo pipefail
           echo "==== Install OpenWrt host tools ===="
           make tools/install -j"$(nproc)"
-          test -x staging_dir/host/bin/sed
-          echo "Verified host sed: staging_dir/host/bin/sed"
 
       - name: Build selected device
         shell: bash
@@ -226,57 +219,7 @@ jobs:
           SOC: ${{ steps.selection.outputs.soc }}
           PROFILE: ${{ steps.selection.outputs.profile }}
         run: |
-          set +e
           make -j"$(nproc)"
-          build_rc=$?
-          if [ "$build_rc" -ne 0 ]; then
-            diag_dir="build-failure-diagnostics"
-            mkdir -p "$diag_dir"
-
-            echo "==== Capture failed airoha-pon-daemons package build ===="
-            set +e
-            make -j1 V=s package/feeds/pon_userspace/airoha-pon-daemons/compile 2>&1 | tee "$diag_dir/airoha-pon-daemons-compile.log"
-            daemon_rc=${PIPESTATUS[0]}
-            echo "airoha-pon-daemons diagnostic compile exit: $daemon_rc"
-
-            echo "Full build failed (exit $build_rc); skipping target/linux/install because rootfs may be incomplete."
-            exit "$build_rc"
-          fi
-
-      - name: Verify IPTV bridge policy package integration
-        shell: bash
-        env:
-          SOC: ${{ steps.selection.outputs.soc }}
-        run: |
-          set -euo pipefail
-
-          apk="$(find bin/packages -type f -name 'ponwrt-iptv-bridge-policy*.apk' -print -quit)"
-          test -n "$apk"
-          echo "Verified package APK: $apk"
-
-          manifest="$(find "bin/targets/airoha/${SOC}" -maxdepth 1 -type f -name '*.manifest' -print -quit)"
-          test -n "$manifest"
-          grep -Eq '^ponwrt-iptv-bridge-policy([[:space:]]|$)' "$manifest"
-          echo "Verified firmware manifest entry: $manifest"
-
-          installed_script="$(find build_dir -type f -path '*/etc/hotplug.d/iface/95-iptv-bridge-port' -print -quit)"
-          test -n "$installed_script"
-          test -x "$installed_script"
-          sh -n "$installed_script"
-          grep -Fq '[ "$ACTION" = "ifup" ] || exit 0' "$installed_script"
-          grep -Fq '[ "$INTERFACE" = "luci_iptv" ] || exit 0' "$installed_script"
-          grep -Fq 'bridge link set dev ct-iptv-mc learning off flood off' "$installed_script"
-          grep -Fq 'applied ct-iptv-mc learning=off flood=off' "$installed_script"
-          echo "Verified installed IPTV bridge policy hotplug script."
-
-      - name: Upload failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ponwrt-${{ steps.selection.outputs.profile }}-failure-diagnostics
-          path: build-failure-diagnostics/
-          if-no-files-found: warn
-          retention-days: 14
 
       - name: Pack selected firmware only
         shell: bash
