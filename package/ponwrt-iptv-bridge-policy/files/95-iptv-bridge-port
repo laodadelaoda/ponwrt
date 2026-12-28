@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Keep PPPoE service traffic out of the IPTV multicast VLAN bridge port.
+# netifd raises this event after the IPTV bridge and its ports are created.
+
+[ "$ACTION" = "ifup" ] || exit 0
+[ "$INTERFACE" = "luci_iptv" ] || exit 0
+[ -d /sys/class/net/ct-iptv-mc ] || exit 0
+
+if ! bridge link set dev ct-iptv-mc learning off flood off; then
+	logger -t iptv "failed to disable learning and unknown-unicast flood on ct-iptv-mc"
+	exit 1
+fi
+
+logger -t iptv "applied ct-iptv-mc learning=off flood=off"
+exit 0

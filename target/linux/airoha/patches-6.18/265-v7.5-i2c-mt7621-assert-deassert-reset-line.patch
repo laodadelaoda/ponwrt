@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Crispin <john@phrozen.org>
+Date: Tue, 2 Dec 2026 00:00:00 +0000
+Subject: [PATCH] i2c: mt7621: assert and deassert the reset line
+
+The EN7581 reset controller implements assert and deassert only, but
+does not implement the .reset operation required by device_reset().
+Calling device_reset() therefore fails and emits "I2C reset failed!".
+
+Acquire the reset line as an optional exclusive resource and perform
+assert/deassert explicitly. Airoha I2C nodes without a reset line remain
+supported without attempting to reset a parent device.
+
+This follows the upstream v5 fix proposed by John Crispin.
+
+Link: https://lists.openwall.net/linux-kernel/2026/12/02/2898
+Signed-off-by: John Crispin <john@phrozen.org>
+---
+ drivers/i2c/busses/i2c-mt7621.c | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+--- a/drivers/i2c/busses/i2c-mt7621.c
++++ b/drivers/i2c/busses/i2c-mt7621.c
+@@ -65,6 +65,7 @@ struct mtk_i2c {
+ 	void __iomem *base;
+ 	struct device *dev;
+ 	const struct mtk_i2c_data *data;
++	struct reset_control *rst;
+ 	struct i2c_adapter adap;
+ 	u32 bus_freq;
+ 	u32 clk_div;
+@@ -91,7 +92,9 @@ static void mtk_i2c_reset(struct mtk_i2c *i2c)
+ 	u32 reg;
+ 	int ret;
+ 
+-	ret = device_reset(i2c->adap.dev.parent);
++	ret = reset_control_assert(i2c->rst);
++	if (!ret)
++		ret = reset_control_deassert(i2c->rst);
+ 	if (ret)
+ 		dev_err(i2c->dev, "I2C reset failed!\n");
+ 
+@@ -308,2 +311,7 @@ static int mtk_i2c_probe(struct platform_device *pdev)
+ 
++	i2c->rst = devm_reset_control_get_optional_exclusive(&pdev->dev, NULL);
++	if (IS_ERR(i2c->rst))
++		return dev_err_probe(&pdev->dev, PTR_ERR(i2c->rst),
++				     "Failed to get reset\n");
++
+ 	i2c->dev = &pdev->dev;
+--
+2.34.1
