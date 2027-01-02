@@ -1,6 +1,6 @@
 {
 	"admin/services/tpac": {
-		"title": "TP-Link AC",
+		"title": "TP-Link AC 管理",
 		"order": 85,
 		"action": {
 			"type": "view",

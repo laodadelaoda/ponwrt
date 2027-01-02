@@ -22,7 +22,7 @@ define Package/tpac
   CATEGORY:=Network
   TITLE:=TP-Link FIT Access Controller
   URL:=https://github.com/janlay/tpac
-  DEPENDS:=+python3-light +python3-cryptography
+  DEPENDS:=+python3-light +python3-logging +python3-cryptography
 endef
 
 define Package/tpac/description

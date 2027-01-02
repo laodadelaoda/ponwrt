@@ -14,10 +14,10 @@ const exec = rpc.declare({
 function api(request) {
 	return exec('/usr/libexec/tpac-rpc', [ JSON.stringify(request) ]).then(function(result) {
 		if (!result || result.code !== 0)
-			throw new Error(result?.stderr || 'TPAC RPC failed');
+			throw new Error(result?.stderr || 'TPAC RPC 调用失败');
 		const response = JSON.parse(result.stdout || '{}');
 		if (!response.ok)
-			throw new Error(response.error || 'TPAC request failed');
+			throw new Error(response.error || 'TPAC 请求失败');
 		return response.result;
 	});
 }
@@ -30,60 +30,59 @@ return view.extend({
 	render: function(data) {
 		const self = this;
 		const root = E('div', { 'class': 'cbi-map' });
-		const header = E('h2', {}, _('TP-Link AC Controller'));
+		const header = E('h2', {}, 'TP-Link AC 控制器');
 		const note = E('p', { 'class': 'cbi-section-descr' },
-			_('Software AC for TP-Link FIT access points. The service is controlled by /etc/config/tpac.'));
+			'软件 AC，用于集中管理 TP-Link FIT 模式 AP。服务由 /etc/config/tpac 控制。');
 		const summary = E('div', { 'class': 'alert-message' },
-			_('AP discovery listens on UDP 5246. Configure DHCP Option 138 or the AP controller address when required; this app does not change DHCP settings automatically.'));
+			'AP 发现监听 UDP 5246。必要时请配置 DHCP Option 138 或在 AP 上指定 AC 地址；本应用不会自动修改 DHCP 配置。');
 		const table = E('table', { 'class': 'table cbi-section-table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [
-				E('th', { 'class': 'th' }, _('AP / Identity')),
-				E('th', { 'class': 'th' }, _('Model / Firmware')),
-				E('th', { 'class': 'th' }, _('Address')),
-				E('th', { 'class': 'th' }, _('State')),
-				E('th', { 'class': 'th' }, _('Actions'))
+				E('th', { 'class': 'th' }, 'AP / 标识'),
+				E('th', { 'class': 'th' }, '型号 / 固件'),
+				E('th', { 'class': 'th' }, '地址'),
+				E('th', { 'class': 'th' }, '状态'),
+				E('th', { 'class': 'th' }, '操作')
 			])
 		]);
 
 		(data.devices || []).forEach(function(ap) {
 			const identity = ap.identity || ap.base_mac || ap.source_ip;
 			const adopted = ap.status === 'adopted';
-			const state = adopted ? (ap.connected ? _('Connected') : _('Adopted / offline')) : _('Pending adoption');
+			const state = adopted ? (ap.connected ? '已接管 / 在线' : '已接管 / 离线') : '待接管';
 			const actions = [];
 			if (!adopted)
-				actions.push(E('button', { 'class': 'btn cbi-button cbi-button-action', 'data-action': 'adopt', 'data-id': identity }, _('Adopt')));
+				actions.push(E('button', { 'class': 'btn cbi-button cbi-button-action', 'data-action': 'adopt', 'data-id': identity }, '接管'));
 			else {
-				actions.push(E('button', { 'class': 'btn cbi-button', 'data-action': 'reboot', 'data-id': identity }, _('Reboot')));
-				actions.push(E('button', { 'class': 'btn cbi-button cbi-button-remove', 'data-action': 'forget', 'data-id': identity }, _('Forget')));
+				actions.push(E('button', { 'class': 'btn cbi-button', 'data-action': 'reboot', 'data-id': identity }, '重启'));
+				actions.push(E('button', { 'class': 'btn cbi-button cbi-button-remove', 'data-action': 'forget', 'data-id': identity }, '释放'));
 			}
-			const tr = E('tr', { 'class': 'tr' }, [
+			table.appendChild(E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td' }, [ E('strong', {}, ap.wtp_name || identity), E('br'), E('small', {}, identity) ]),
 				E('td', { 'class': 'td' }, [ ap.model || '-', E('br'), E('small', {}, ap.firmware || '-') ]),
 				E('td', { 'class': 'td' }, ap.source_ip || '-'),
 				E('td', { 'class': 'td' }, state),
 				E('td', { 'class': 'td' }, actions)
-			]);
-			table.appendChild(tr);
+			]));
 		});
 		if (!(data.devices || []).length)
-			table.appendChild(E('tr', {}, E('td', { 'colspan': '5' }, _('No access points discovered yet.'))));
+			table.appendChild(E('tr', {}, E('td', { 'colspan': '5' }, '尚未发现 AP。请确认 AP 与 PonWrt 管理网络互通。')));
 
 		const profileSection = E('div', { 'class': 'cbi-section' }, [
-			E('h3', {}, _('Wi-Fi profiles')),
-			E('p', {}, _('Create a dual-band WPA2-PSK profile and assign it to adopted APs. VLAN is optional (0 means untagged).')),
+			E('h3', {}, '无线配置模板'),
+			E('p', {}, '创建一个双频 WPA2-PSK 配置模板，并下发给所有已接管 AP。VLAN 0 表示不打标签。'),
 			E('div', { 'class': 'table' }, [
-				E('label', { 'for': 'tpac-profile-name' }, _('Profile name')),
+				E('label', { 'for': 'tpac-profile-name' }, '模板名称'),
 				E('input', { 'id': 'tpac-profile-name', 'class': 'cbi-input-text', 'value': 'home' }),
-				E('label', { 'for': 'tpac-ssid' }, _('SSID')),
+				E('label', { 'for': 'tpac-ssid' }, 'SSID'),
 				E('input', { 'id': 'tpac-ssid', 'class': 'cbi-input-text', 'placeholder': 'Home' }),
-				E('label', { 'for': 'tpac-password' }, _('WPA2 password')),
+				E('label', { 'for': 'tpac-password' }, 'WPA2 密码'),
 				E('input', { 'id': 'tpac-password', 'class': 'cbi-input-text', 'type': 'password', 'autocomplete': 'new-password' }),
-				E('label', { 'for': 'tpac-vlan' }, _('VLAN ID (0-4094)')),
+				E('label', { 'for': 'tpac-vlan' }, 'VLAN ID（0-4094）'),
 				E('input', { 'id': 'tpac-vlan', 'class': 'cbi-input-text', 'type': 'number', 'min': '0', 'max': '4094', 'value': '0' }),
-				E('button', { 'class': 'btn cbi-button cbi-button-positive', 'data-action': 'save-profile' }, _('Save profile and assign to adopted APs'))
+				E('button', { 'class': 'btn cbi-button cbi-button-positive', 'data-action': 'save-profile' }, '保存并下发给已接管 AP')
 			]),
 			E('ul', {}, (data.profiles || []).map(function(profile) {
-				return E('li', {}, profile.name + (profile.builtin ? ' (' + _('built-in') + ')' : ''));
+				return E('li', {}, profile.name + (profile.builtin ? '（内置）' : ''));
 			}))
 		]);
 
@@ -97,8 +96,8 @@ return view.extend({
 				const ssid = root.querySelector('#tpac-ssid').value;
 				const password = root.querySelector('#tpac-password').value;
 				const vlan = Number(root.querySelector('#tpac-vlan').value || 0);
-				if (!name || !ssid || password.length < 8 || password.length > 63 || !Number.isInteger(vlan) || vlan < 0 || vlan > 4094) {
-					ui.addNotification(null, E('p', _('Enter a profile name, SSID, WPA2 password (8-63 characters), and VLAN 0-4094.')), 'error');
+				if (!name || name === 'default' || !ssid || password.length < 8 || password.length > 63 || !Number.isInteger(vlan) || vlan < 0 || vlan > 4094) {
+					ui.addNotification(null, E('p', '请填写有效模板名、SSID、8-63 字节 WPA2 密码和 0-4094 VLAN。'), 'error');
 					return;
 				}
 				const networks = {
@@ -109,7 +108,7 @@ return view.extend({
 					const identities = (data.devices || []).filter(ap => ap.status === 'adopted').map(ap => ap.identity);
 					return Promise.all(identities.map(identity => api({ action: 'assign_profiles', identity: identity, names: [ name ] })));
 				}).then(function() {
-					ui.addNotification(null, E('p', _('Profile saved and assigned.')), 'success');
+					ui.addNotification(null, E('p', '配置模板已保存并下发。'), 'success');
 					return api({ action: 'status' });
 				}).then(function(updated) { self.render(updated); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
@@ -118,17 +117,17 @@ return view.extend({
 			const identity = button.dataset.id;
 			const perform = function() {
 				api({ action: action, identity: identity }).then(function() {
-					ui.addNotification(null, E('p', _('Request accepted.')), 'success');
+					ui.addNotification(null, E('p', '请求已接受。'), 'success');
 					return api({ action: 'status' });
 				}).then(function(updated) { self.render(updated); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
 			};
 			if (action === 'reboot' || action === 'forget') {
-				ui.showModal(_('Confirm'), [
-					E('p', action === 'reboot' ? _('Reboot this access point?') : _('Forget this access point?')),
+				ui.showModal('确认操作', [
+					E('p', action === 'reboot' ? '确定重启这台 AP？' : '确定释放这台 AP？'),
 					E('div', { 'class': 'right' }, [
-						E('button', { 'class': 'btn', 'click': ui.hideModal }, _('Cancel')),
-						E('button', { 'class': 'btn cbi-button-negative', 'click': function() { ui.hideModal(); perform(); } }, _('Confirm'))
+						E('button', { 'class': 'btn', 'click': ui.hideModal }, '取消'),
+						E('button', { 'class': 'btn cbi-button-negative', 'click': function() { ui.hideModal(); perform(); } }, '确认')
 					])
 				]);
 			} else {
