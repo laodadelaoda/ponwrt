@@ -36,7 +36,7 @@ uci commit tpac
 
 The controller listens on UDP 5246. AP discovery still depends on the AP's discovery mechanism; configure DHCP Option 138 or the AP's AC address as appropriate. This package deliberately does not alter dnsmasq/DHCP settings.
 
-The AC certificate and controller state (adopted APs, profiles and station history) persist under `/etc/tpac/`.
+The AC certificate and controller state (adopted APs, profiles and station history) persist under `/etc/tpac/`. To reduce NAND writes, the OpenWrt adapter keeps the event journal in `/tmp`, saves periodic state every 30 minutes, and saves changed AP identity metadata only.
 
 ## Notes
 

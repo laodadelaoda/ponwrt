@@ -1,0 +1,15 @@
+--- a/custom_components/tpac/controller.py
++++ b/custom_components/tpac/controller.py
+@@ -56,1 +56,1 @@
+-STATE_SAVE_INTERVAL = 60.0
++STATE_SAVE_INTERVAL = 1800.0
+@@ -709,1 +709,1 @@
+-            journal = self._state_path.parent / "tpac-events.jsonl"
++            journal = Path("/tmp/tpac-events.jsonl")
+@@ -964,3 +964,5 @@
+             if adopted:
++                previous_info = self._device_info.get(identity)
+                 self._snapshot_device_info(identity)
+-                self._save_state()
++                if self._device_info.get(identity) != previous_info:
++                    self._save_state()
