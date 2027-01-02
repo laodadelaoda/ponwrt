@@ -233,20 +233,16 @@ class Controller:
         self._device_info[identity] = {key: device.get(key, "") for key in self._INFO_FIELDS}
 
     def adopt_or_raise(self, identity: str) -> None:
-        from homeassistant.exceptions import ServiceValidationError
-
         with self._lock:
             discovered = identity in self._devices
         if not discovered:
-            raise ServiceValidationError(f"no discovered access point {identity}")
+            raise ValueError(f"no discovered access point {identity}")
         if not self.adopt(identity):
-            raise ServiceValidationError(f"could not adopt {identity}")
+            raise ValueError(f"could not adopt {identity}")
 
     def forget_or_raise(self, identity: str) -> None:
-        from homeassistant.exceptions import ServiceValidationError
-
         if not self.forget(identity):
-            raise ServiceValidationError(f"{identity} is not adopted")
+            raise ValueError(f"{identity} is not adopted")
 
     def forget(self, identity: str) -> bool:
         with self._lock:
