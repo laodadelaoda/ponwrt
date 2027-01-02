@@ -9,18 +9,18 @@ import sys
 SOCKET_PATH = "/var/run/tpac-ac.sock"
 METHODS = {
     "status": {},
-    "events": {"since": "Integer"},
+    "events": {"since": 32},
     "profiles": {},
-    "adopt": {"identity": "String"},
-    "forget": {"identity": "String"},
-    "assign_profiles": {"identity": "String", "profiles": "Array"},
-    "import_profiles": {"data": "Object"},
-    "set_country": {"identity": "String", "country": "String"},
-    "set_channels": {"identity": "String", "channel_2g": "Integer", "channel_5g": "Integer"},
-    "set_led": {"identity": "String", "on": "Boolean"},
-    "reboot": {"identity": "String"},
-    "factory_reset": {"identity": "String"},
-    "upgrade_status": {"identity": "String"},
+    "adopt": {"identity": ""},
+    "forget": {"identity": ""},
+    "assign_profiles": {"identity": "", "profiles": []},
+    "import_profiles": {"data": {}},
+    "set_country": {"identity": "", "country": ""},
+    "set_channels": {"identity": "", "channel_2g": 32, "channel_5g": 32},
+    "set_led": {"identity": "", "on": True},
+    "reboot": {"identity": ""},
+    "factory_reset": {"identity": ""},
+    "upgrade_status": {"identity": ""},
 }
 
 
