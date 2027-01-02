@@ -1,0 +1,13 @@
+{
+  "admin/network/tpac-ac": {
+    "title": "TP-Link AC",
+    "order": 90,
+    "action": {
+      "type": "view",
+      "path": "tpac-ac/status"
+    },
+    "depends": {
+      "acl": ["luci-app-tpac-ac"]
+    }
+  }
+}
