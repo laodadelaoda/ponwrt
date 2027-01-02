@@ -16,7 +16,7 @@ define Package/tpac-ac
   SECTION:=net
   CATEGORY:=Network
   TITLE:=TP-Link CAPWAP Access Point Controller
-  DEPENDS:=+python3-light +python3-cryptography +rpcd
+  DEPENDS:=+python3-light +python3-logging +python3-cryptography +rpcd
 endef
 
 define Package/tpac-ac/description
