@@ -1,0 +1,13 @@
+{
+	"admin/services/tpac": {
+		"title": "TP-Link AC",
+		"order": 85,
+		"action": {
+			"type": "view",
+			"path": "tpac/status"
+		},
+		"依赖": {
+			"acl": [ "luci-app-tpac" ]
+		}
+	}
+}

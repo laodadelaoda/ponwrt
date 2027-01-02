@@ -1,0 +1,21 @@
+{
+	"luci-app-tpac": {
+		"description": "Grant access to the TP-Link AC controller",
+		"read": {
+			"ubus": {
+				"file": [ "exec" ]
+			},
+			"file": {
+				"/usr/libexec/tpac-rpc": [ "exec" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"file": [ "exec" ]
+			},
+			"file": {
+				"/usr/libexec/tpac-rpc": [ "exec" ]
+			}
+		}
+	}
+}
