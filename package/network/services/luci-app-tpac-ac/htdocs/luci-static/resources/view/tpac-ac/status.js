@@ -57,6 +57,19 @@ return view.extend({
 			]);
 		});
 
+		var tableRows = [E('tr', {}, [
+			E('th', {}, _('Model')),
+			E('th', {}, _('MAC / Identity')),
+			E('th', {}, _('Address')),
+			E('th', {}, _('Firmware')),
+			E('th', {}, _('State')),
+			E('th', {}, _('Action'))
+		])];
+		if (rows.length)
+			tableRows = tableRows.concat(rows);
+		else
+			tableRows.push(E('tr', {}, [E('td', { 'colspan': '6' }, _('No access points discovered yet.'))]));
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('TP-Link Access Point Controller')),
 			E('p', {}, _('TPAC runs as a standalone CAPWAP controller. APs are controlled only after adoption.')),
@@ -71,19 +84,7 @@ return view.extend({
 						window.location.reload();
 					}
 				}, _('Refresh')),
-				E('table', { 'class': 'table' }, [
-					E('tr', {}, [
-						E('th', {}, _('Model')),
-						E('th', {}, _('MAC / Identity')),
-						E('th', {}, _('Address')),
-						E('th', {}, _('Firmware')),
-						E('th', {}, _('State')),
-						E('th', {}, _('Action'))
-					]),
-					rows.length ? rows : E('tr', {}, [
-						E('td', { 'colspan': '6' }, _('No access points discovered yet.'))
-					])
-				])
+				E('table', { 'class': 'table' }, tableRows))
 			])
 		]);
 	}
