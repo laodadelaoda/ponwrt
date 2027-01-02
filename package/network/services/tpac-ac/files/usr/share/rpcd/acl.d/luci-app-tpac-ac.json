@@ -1,0 +1,18 @@
+{
+  "luci-app-tpac-ac": {
+    "description": "Manage the standalone TP-Link AP controller",
+    "read": {
+      "ubus": {
+        "tpac": ["status", "events", "profiles", "upgrade_status"]
+      }
+    },
+    "write": {
+      "ubus": {
+        "tpac": [
+          "adopt", "forget", "assign_profiles", "import_profiles",
+          "set_country", "set_channels", "set_led", "reboot", "factory_reset"
+        ]
+      }
+    }
+  }
+}
