@@ -15,7 +15,7 @@ from .controller import Controller
 from . import wifi_profile as wp
 
 LOG = logging.getLogger("tpac.openwrt")
-STATE_DIR = Path("/var/lib/tpac")
+STATE_DIR = Path("/etc/tpac/state")
 SOCKET_PATH = Path("/var/run/tpac.sock")
 
 class RpcHandler(socketserver.StreamRequestHandler):

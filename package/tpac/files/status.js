@@ -123,7 +123,7 @@ return view.extend({
 				api({ action: 'status' }).then(function(updated) {
 					root.replaceWith(self.render(updated));
 				}).catch(function(error) {
-					ui.addNotification(null, E('p', error.message), 'error');
+					ui.addNotification(null, E('p', {}, error.message), 'error');
 				});
 				return;
 			}
@@ -133,7 +133,7 @@ return view.extend({
 				const password = root.querySelector('#tpac-password').value;
 				const vlan = Number(root.querySelector('#tpac-vlan').value || 0);
 				if (!name || name === 'default' || !ssid || password.length < 8 || password.length > 63 || !Number.isInteger(vlan) || vlan < 0 || vlan > 4094) {
-					ui.addNotification(null, E('p', '请填写有效模板名、SSID、8-63 字节 WPA2 密码和 0-4094 VLAN。'), 'error');
+					ui.addNotification(null, E('p', {}, '请填写有效模板名、SSID、8-63 字节 WPA2 密码和 0-4094 VLAN。'), 'error');
 					return;
 				}
 				const networks = {
@@ -144,7 +144,7 @@ return view.extend({
 					const identities = (data.devices || []).filter(ap => ap.status === 'adopted').map(ap => ap.identity);
 					return Promise.all(identities.map(identity => api({ action: 'assign_profiles', identity: identity, names: [ name ] })));
 				}).then(function() {
-					ui.addNotification(null, E('p', '配置模板已保存并下发。'), 'success');
+					ui.addNotification(null, E('p', {}, '配置模板已保存并下发。'), 'success');
 					return api({ action: 'status' });
 				}).then(function(updated) { root.replaceWith(self.render(updated)); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
@@ -153,7 +153,7 @@ return view.extend({
 			const identity = button.dataset.id;
 			const perform = function() {
 				api({ action: action, identity: identity }).then(function() {
-					ui.addNotification(null, E('p', '请求已接受。'), 'success');
+					ui.addNotification(null, E('p', {}, '请求已接受。'), 'success');
 					return api({ action: 'status' });
 				}).then(function(updated) { root.replaceWith(self.render(updated)); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
