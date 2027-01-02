@@ -14,7 +14,7 @@ define Package/tpac-ac
   CATEGORY:=Network
   SUBMENU:=WirelessAP
   TITLE:=TP-Link CAPWAP Access Point Controller
-  DEPENDS:=+python3-light +python3-cryptography
+  DEPENDS:=+python3-light +python3-cryptography +rpcd
 endef
 
 define Package/tpac-ac/description
@@ -24,6 +24,12 @@ endef
 
 define Package/tpac-ac/conffiles
 /etc/config/tpac-ac
+endef
+
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+	$(CP) ./files $(PKG_BUILD_DIR)/
+	$(CP) ./LICENSE $(PKG_BUILD_DIR)/LICENSE
 endef
 
 define Build/Compile
@@ -39,7 +45,7 @@ define Package/tpac-ac/install
 	$(INSTALL_DIR) $(1)/etc/init.d $(1)/etc/config
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/files/etc/init.d/tpac-ac $(1)/etc/init.d/tpac-ac
 	$(INSTALL_CONF) $(PKG_BUILD_DIR)/files/etc/config/tpac-ac $(1)/etc/config/tpac-ac
-	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
+	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d $(1)/usr/share/tpac-ac
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/files/usr/share/rpcd/acl.d/luci-app-tpac-ac.json $(1)/usr/share/rpcd/acl.d/
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/LICENSE $(1)/usr/share/tpac-ac/LICENSE
 endef
