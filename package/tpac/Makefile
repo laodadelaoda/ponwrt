@@ -14,6 +14,7 @@ PKG_LICENSE_FILES:=LICENSE
 PKG_MAINTAINER:=PonWrt
 
 include $(INCLUDE_DIR)/package.mk
+include $(TOPDIR)/feeds/packages/lang/python/python3-package.mk
 
 TPAC_MODULES:=capwap.py capwap_control.py certificate.py config_file.py control.py controller.py dtls.py identity.py led.py stations.py storage.py tls.py upgrade.py wifi_profile.py
 
