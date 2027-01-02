@@ -41,7 +41,9 @@ endef
 define Package/tpac/install
 	$(INSTALL_DIR) $(1)$(PYTHON3_PKG_DIR)/tpac
 	$(INSTALL_DATA) ./files/__init__.py $(1)$(PYTHON3_PKG_DIR)/tpac/__init__.py
-	$(foreach file,$(TPAC_MODULES),$(INSTALL_DATA) $(PKG_BUILD_DIR)/custom_components/tpac/$(file) $(1)$(PYTHON3_PKG_DIR)/tpac/;)
+	for file in $(TPAC_MODULES); do \
+		$(INSTALL_DATA) $(PKG_BUILD_DIR)/custom_components/tpac/$$file $(1)$(PYTHON3_PKG_DIR)/tpac/; \
+	done
 	$(INSTALL_DATA) ./files/const.py $(1)$(PYTHON3_PKG_DIR)/tpac/const.py
 	$(INSTALL_DATA) ./files/daemon.py $(1)$(PYTHON3_PKG_DIR)/tpac/daemon.py
 	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/usr/libexec

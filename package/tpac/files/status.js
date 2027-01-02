@@ -2,7 +2,6 @@
 'require view';
 'require rpc';
 'require ui';
-'require poll';
 
 const exec = rpc.declare({
 	object: 'file',
@@ -31,6 +30,7 @@ return view.extend({
 		const self = this;
 		const root = E('div', { 'class': 'cbi-map' });
 		const header = E('h2', {}, 'TP-Link AC 控制器');
+		const refresh = E('button', { 'class': 'btn', 'data-action': 'refresh' }, '刷新状态');
 		const note = E('p', { 'class': 'cbi-section-descr' },
 			'软件 AC，用于集中管理 TP-Link FIT 模式 AP。服务由 /etc/config/tpac 控制。');
 		const summary = E('div', { 'class': 'alert-message' },
@@ -40,6 +40,7 @@ return view.extend({
 				E('th', { 'class': 'th' }, 'AP / 标识'),
 				E('th', { 'class': 'th' }, '型号 / 固件'),
 				E('th', { 'class': 'th' }, '地址'),
+				E('th', { 'class': 'th' }, '客户端'),
 				E('th', { 'class': 'th' }, '状态'),
 				E('th', { 'class': 'th' }, '操作')
 			])
@@ -60,12 +61,38 @@ return view.extend({
 				E('td', { 'class': 'td' }, [ E('strong', {}, ap.wtp_name || identity), E('br'), E('small', {}, identity) ]),
 				E('td', { 'class': 'td' }, [ ap.model || '-', E('br'), E('small', {}, ap.firmware || '-') ]),
 				E('td', { 'class': 'td' }, ap.source_ip || '-'),
+				E('td', { 'class': 'td' }, String((ap.stations || []).length)),
 				E('td', { 'class': 'td' }, state),
 				E('td', { 'class': 'td' }, actions)
 			]));
 		});
 		if (!(data.devices || []).length)
-			table.appendChild(E('tr', {}, E('td', { 'colspan': '5' }, '尚未发现 AP。请确认 AP 与 PonWrt 管理网络互通。')));
+			table.appendChild(E('tr', {}, E('td', { 'colspan': '6' }, '尚未发现 AP。请确认 AP 与 PonWrt 管理网络互通。')));
+
+		const stations = [];
+		(data.devices || []).forEach(function(ap) {
+			(ap.stations || []).forEach(function(sta) {
+				stations.push(E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td' }, ap.wtp_name || ap.identity || '-'),
+					E('td', { 'class': 'td' }, sta.mac || '-'),
+					E('td', { 'class': 'td' }, sta.ip || '-'),
+					E('td', { 'class': 'td' }, sta.ssid || '-'),
+					E('td', { 'class': 'td' }, sta.rssi != null ? sta.rssi + ' dBm' : '-')
+				]));
+			});
+		});
+		const stationTable = E('table', { 'class': 'table cbi-section-table' }, [
+			E('tr', { 'class': 'tr table-titles' }, [
+				E('th', { 'class': 'th' }, '所属 AP'),
+				E('th', { 'class': 'th' }, '客户端 MAC'),
+				E('th', { 'class': 'th' }, 'IP 地址'),
+				E('th', { 'class': 'th' }, 'SSID'),
+				E('th', { 'class': 'th' }, 'RSSI')
+			]),
+			...stations
+		]);
+		if (!stations.length)
+			stationTable.appendChild(E('tr', {}, E('td', { 'colspan': '5' }, '当前没有已上报的无线客户端。')));
 
 		const profileSection = E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, '无线配置模板'),
@@ -86,11 +113,20 @@ return view.extend({
 			}))
 		]);
 
-		root.append(header, note, summary, table, profileSection);
+		root.append(header, refresh, note, summary, table,
+			E('h3', {}, '无线客户端'), stationTable, profileSection);
 		root.addEventListener('click', function(ev) {
 			const button = ev.target.closest('[data-action]');
 			if (!button) return;
 			const action = button.dataset.action;
+			if (action === 'refresh') {
+				api({ action: 'status' }).then(function(updated) {
+					root.replaceWith(self.render(updated));
+				}).catch(function(error) {
+					ui.addNotification(null, E('p', error.message), 'error');
+				});
+				return;
+			}
 			if (action === 'save-profile') {
 				const name = root.querySelector('#tpac-profile-name').value.trim();
 				const ssid = root.querySelector('#tpac-ssid').value;
@@ -110,7 +146,7 @@ return view.extend({
 				}).then(function() {
 					ui.addNotification(null, E('p', '配置模板已保存并下发。'), 'success');
 					return api({ action: 'status' });
-				}).then(function(updated) { self.render(updated); })
+				}).then(function(updated) { root.replaceWith(self.render(updated)); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
 				return;
 			}
@@ -119,7 +155,7 @@ return view.extend({
 				api({ action: action, identity: identity }).then(function() {
 					ui.addNotification(null, E('p', '请求已接受。'), 'success');
 					return api({ action: 'status' });
-				}).then(function(updated) { self.render(updated); })
+				}).then(function(updated) { root.replaceWith(self.render(updated)); })
 				  .catch(function(error) { ui.addNotification(null, E('p', error.message), 'error'); });
 			};
 			if (action === 'reboot' || action === 'forget') {
@@ -134,12 +170,6 @@ return view.extend({
 				perform();
 			}
 		});
-		poll.add(function() {
-			return api({ action: 'status' }).then(function(updated) {
-				if (!document.hidden)
-					self.render(updated);
-			}).catch(function() {});
-		}, 10);
 		return root;
 	}
 });
