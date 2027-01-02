@@ -6,8 +6,8 @@ modify the wireless driver, hostapd, MAPD, WAPP, or the forwarding datapath.
 
 ## Source and provenance
 
-The protocol implementation is derived from
-`laodadelaoda/tpac` at commit `fb8412af2a0eb1c60a5c99122a6b9045d17a08bb` (GPL-3.0).
+The protocol implementation is derived from the canonical upstream
+`janlay/tpac` (the `laodadelaoda/tpac` fork was at the same commit) at `fb8412af2a0eb1c60a5c99122a6b9045d17a08bb` (GPL-3.0).
 Only the protocol/runtime modules are included; Home Assistant entities,
 config flow, panel, and coordinator are not installed. The HA-specific atomic
 storage helper is replaced with an equivalent standard-library implementation.
@@ -42,7 +42,8 @@ Additional methods expose profile assignment/import, country/channel settings,
 LED, reboot, factory reset, and upgrade status. The LuCI page is available under **Network → TP-Link AC** for discovery,
 status, adoption, and forgetting APs. Profile editing and the remaining control
 actions are currently exposed through ubus; the LuCI profile editor is a later
-increment.
+increment. Profiles contain Wi-Fi PSKs, so keep the `tpac` ubus ACL restricted
+to trusted administrator sessions.
 
 ## Current limitations
 
