@@ -14,9 +14,10 @@ storage helper is replaced with an equivalent standard-library implementation.
 
 ## Install and enable
 
-Install `tpac-ac`, then configure the AP-facing L3 interface:
+Install `tpac-ac` and `luci-app-tpac-ac`, then configure the AP-facing L3 interface. If installed on a running system, reload rpcd once so it discovers the new ubus plugin:
 
 ```sh
+/etc/init.d/rpcd reload
 uci set tpac-ac.main.enabled='1'
 uci set tpac-ac.main.interface='br-lan'
 uci commit tpac-ac
@@ -38,8 +39,10 @@ the `tpac` ubus object.
 - `ubus call tpac profiles '{}'`
 
 Additional methods expose profile assignment/import, country/channel settings,
-LED, reboot, factory reset, and upgrade status. The LuCI frontend is a separate
-follow-up layer; the control daemon remains usable through ubus.
+LED, reboot, factory reset, and upgrade status. The LuCI page is available under **Network → TP-Link AC** for discovery,
+status, adoption, and forgetting APs. Profile editing and the remaining control
+actions are currently exposed through ubus; the LuCI profile editor is a later
+increment.
 
 ## Current limitations
 
