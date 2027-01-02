@@ -1,6 +1,6 @@
 --- a/custom_components/tpac/storage.py
 +++ b/custom_components/tpac/storage.py
-@@ -4,7 +4,8 @@
+@@ -4,7 +4,7 @@
  import json
  import logging
 +import os
@@ -10,7 +10,7 @@
 -from homeassistant.util.file import write_utf8_file_atomic
 -
  LOG = logging.getLogger("tpac.storage")
-@@ -23,4 +24,14 @@
+@@ -27,4 +27,17 @@
  def save_json(path: Path, raw: dict) -> None:
      """Replace the file in one step, with mode 0600."""
      path.parent.mkdir(parents=True, exist_ok=True)
