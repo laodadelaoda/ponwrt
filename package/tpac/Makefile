@@ -15,6 +15,8 @@ PKG_MAINTAINER:=PonWrt
 
 include $(INCLUDE_DIR)/package.mk
 
+TPAC_MODULES:=capwap.py capwap_control.py certificate.py config_file.py control.py controller.py dtls.py identity.py led.py stations.py storage.py tls.py upgrade.py wifi_profile.py
+
 define Package/tpac
   SECTION:=net
   CATEGORY:=Network
@@ -38,7 +40,8 @@ endef
 
 define Package/tpac/install
 	$(INSTALL_DIR) $(1)$(PYTHON3_PKG_DIR)/tpac
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/custom_components/tpac/{__init__.py,capwap.py,capwap_control.py,certificate.py,config_file.py,control.py,controller.py,dtls.py,identity.py,led.py,stations.py,storage.py,tls.py,upgrade.py,wifi_profile.py} $(1)$(PYTHON3_PKG_DIR)/tpac/
+	$(INSTALL_DATA) ./files/__init__.py $(1)$(PYTHON3_PKG_DIR)/tpac/__init__.py
+	$(foreach file,$(TPAC_MODULES),$(INSTALL_DATA) $(PKG_BUILD_DIR)/custom_components/tpac/$(file) $(1)$(PYTHON3_PKG_DIR)/tpac/;)
 	$(INSTALL_DATA) ./files/const.py $(1)$(PYTHON3_PKG_DIR)/tpac/const.py
 	$(INSTALL_DATA) ./files/daemon.py $(1)$(PYTHON3_PKG_DIR)/tpac/daemon.py
 	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/usr/libexec

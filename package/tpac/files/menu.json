@@ -6,7 +6,7 @@
 			"type": "view",
 			"path": "tpac/status"
 		},
-		"依赖": {
+		"depends": {
 			"acl": [ "luci-app-tpac" ]
 		}
 	}

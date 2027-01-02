@@ -22,6 +22,8 @@ class RpcHandler(socketserver.StreamRequestHandler):
     def handle(self):
         try:
             line = self.rfile.readline(1024 * 1024)
+            if not line:
+                return
             request = json.loads(line.decode("utf-8"))
             result = self.server.dispatch(request)
             response = {"ok": True, "result": result}
@@ -37,6 +39,7 @@ class RpcServer(socketserver.ThreadingUnixStreamServer):
     def __init__(self, path, controller):
         self.controller = controller
         super().__init__(str(path), RpcHandler)
+        self.timeout = 1.0
 
     def dispatch(self, request):
         if not isinstance(request, dict):
@@ -126,7 +129,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     LOG.info("TPAC started: interface=%s UDP=%d", args.interface, args.port)
     try:
-        while not stopping.wait(1):
+        while not stopping.is_set():
             server.handle_request()
     finally:
         server.server_close()
