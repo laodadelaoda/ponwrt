@@ -6,8 +6,7 @@
 const exec = rpc.declare({
 	object: 'file',
 	method: 'exec',
-	params: [ 'command', 'params' ],
-	expect: { code: 0 }
+	params: [ 'command', 'params' ]
 });
 
 function api(request) {
