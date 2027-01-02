@@ -82,6 +82,15 @@ class RpcServer(socketserver.ThreadingUnixStreamServer):
             if not isinstance(raw, dict) or not raw:
                 raise ValueError("networks must be a non-empty object")
             networks = {slot: wp.network_from_json(fields) for slot, fields in raw.items()}
+            for slot, network in networks.items():
+                ssid_bytes = network.ssid.encode("utf-8")
+                password_bytes = network.password.encode("utf-8")
+                if not 1 <= len(ssid_bytes) <= 32:
+                    raise ValueError(f"{slot}: SSID must be 1-32 UTF-8 bytes")
+                if not 8 <= len(password_bytes) <= 63:
+                    raise ValueError(f"{slot}: WPA2 password must be 8-63 UTF-8 bytes")
+                if type(network.vlan) is not int or not 0 <= network.vlan <= 4094:
+                    raise ValueError(f"{slot}: VLAN must be an integer from 0 to 4094")
             c.check_new_profile(name, networks)
             c.profiles.save(name, networks)
             ok = True

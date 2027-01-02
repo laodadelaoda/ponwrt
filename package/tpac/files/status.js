@@ -23,7 +23,9 @@ function api(request) {
 
 return view.extend({
 	load: function() {
-		return api({ action: 'status' });
+		return api({ action: 'status' }).catch(function(error) {
+			return { error: error.message, devices: [], profiles: [], sessions: [], stats: {} };
+		});
 	},
 
 	render: function(data) {
@@ -34,7 +36,9 @@ return view.extend({
 		const note = E('p', { 'class': 'cbi-section-descr' },
 			'软件 AC，用于集中管理 TP-Link FIT 模式 AP。服务由 /etc/config/tpac 控制。');
 		const summary = E('div', { 'class': 'alert-message' },
-			'AP 发现监听 UDP 5246。必要时请配置 DHCP Option 138 或在 AP 上指定 AC 地址；本应用不会自动修改 DHCP 配置。');
+			data.error
+				? 'TPAC 服务未运行：' + data.error + '。请在 SSH 中执行 uci set tpac.main.enabled=1、uci commit tpac、/etc/init.d/tpac enable、/etc/init.d/tpac restart。'
+				: 'AP 发现监听 UDP 5246。必要时请配置 DHCP Option 138 或在 AP 上指定 AC 地址；本应用不会自动修改 DHCP 配置。');
 		const table = E('table', { 'class': 'table cbi-section-table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [
 				E('th', { 'class': 'th' }, 'AP / 标识'),

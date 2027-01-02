@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tpac
-PKG_VERSION:=26.12.31
+PKG_VERSION:=26.12.31-1034
 PKG_RELEASE:=1
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/janlay/tpac.git
