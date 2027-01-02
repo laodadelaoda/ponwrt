@@ -34,7 +34,7 @@ uci commit tpac
 /etc/init.d/tpac restart
 ```
 
-The service defaults to disabled. The controller listens on UDP 5246. AP discovery still depends on the AP's controller discovery mechanism; configure DHCP Option 138 or the AP's AC address as appropriate for the deployment. This package deliberately does not alter dnsmasq/DHCP settings.
+The service defaults to disabled. The controller listens on UDP 5246. The AC certificate and controller state (adopted APs, profiles and station history) are persisted under `/etc/tpac/`. AP discovery still depends on the AP's controller discovery mechanism; configure DHCP Option 138 or the AP's AC address as appropriate for the deployment. This package deliberately does not alter dnsmasq/DHCP settings.
 
 ## Important limitations
 
